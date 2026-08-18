@@ -27,7 +27,8 @@ set(THIS_PACKAGE_INCLUDE_DEPENDS
     warehouse_ros
     moveit_ros_planning
     tf2_eigen
-    tf2_ros)
+    tf2_ros
+    )
 
 # Libraries
 add_library(
@@ -50,6 +51,9 @@ target_link_libraries(
   fmt::fmt
   Boost::headers
   moveit_core::moveit_core
+  moveit_core::moveit_planning_scene
+  #moveit_planning_scene_monitor::moveit_planning_scene_monitor
+  #moveit_ros_planning::moveit_planning_scene_monitor
   rclcpp::rclcpp
   warehouse_ros::warehouse_ros
   moveit_ros_planning::moveit_ros_planning
@@ -104,6 +108,6 @@ install(
   DESTINATION include/moveit_ros_warehouse)
 
 ament_export_targets(moveit_ros_warehouseTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(warehouse_ros fmt moveit_core moveit_ros_planning)
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)
