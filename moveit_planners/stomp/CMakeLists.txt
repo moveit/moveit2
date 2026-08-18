@@ -9,11 +9,7 @@ moveit_package()
 find_package(ament_cmake REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 find_package(moveit_core REQUIRED)
-find_package(std_msgs REQUIRED)
 find_package(stomp REQUIRED)
-find_package(visualization_msgs REQUIRED)
-find_package(tf2_eigen REQUIRED)
-find_package(rsl REQUIRED)
 
 generate_parameter_library(stomp_moveit_parameters res/stomp_moveit.yaml)
 
@@ -22,15 +18,8 @@ include_directories(include)
 # Planner Plugin
 add_library(stomp_moveit_plugin SHARED src/stomp_moveit_planner_plugin.cpp
                                        src/stomp_moveit_planning_context.cpp)
-target_link_libraries(
-  stomp_moveit_plugin
-  stomp::stomp
-  stomp_moveit_parameters
-  rsl::rsl
-  moveit_core::moveit_core
-  ${std_msgs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${visualization_msgs_TARGETS})
+target_link_libraries(stomp_moveit_plugin stomp::stomp stomp_moveit_parameters
+                      class_loader::class_loader moveit_core::moveit_core)
 
 pluginlib_export_plugin_description_file(moveit_core
                                          stomp_moveit_plugin_description.xml)

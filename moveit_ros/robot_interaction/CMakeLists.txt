@@ -14,15 +14,6 @@ find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(rclcpp REQUIRED)
 
-set(THIS_PACKAGE_INCLUDE_DEPENDS
-    moveit_core
-    moveit_ros_planning
-    interactive_markers
-    tf2
-    tf2_eigen
-    tf2_ros
-    tf2_geometry_msgs)
-
 include_directories(include)
 
 add_library(
@@ -38,15 +29,8 @@ target_include_directories(
 set_target_properties(
   moveit_robot_interaction PROPERTIES VERSION
                                       "${moveit_ros_robot_interaction_VERSION}")
-target_link_libraries(
-  moveit_robot_interaction
-  moveit_core::moveit_core
-  moveit_ros_planning::moveit_ros_planning
-  interactive_markers::interactive_markers
-  tf2::tf2
-  tf2_eigen::tf2_eigen
-  tf2_ros::tf2_ros
-  tf2_geometry_msgs::tf2_geometry_msgs)
+target_link_libraries(moveit_robot_interaction moveit_core::moveit_core
+                      interactive_markers::interactive_markers)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
@@ -77,6 +61,5 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/moveit_robot_interaction_export.h
 install(DIRECTORY resources DESTINATION share/moveit_ros_robot_interaction)
 
 ament_export_targets(moveit_ros_robot_interactionTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 ament_package()

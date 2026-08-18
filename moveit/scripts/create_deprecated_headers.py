@@ -37,7 +37,6 @@ import logging
 from typing import List, Tuple
 from pathlib import Path
 
-
 DISCLAIMER = """
 /*********************************************************************
  * All MoveIt 2 headers have been updated to use the .hpp extension.

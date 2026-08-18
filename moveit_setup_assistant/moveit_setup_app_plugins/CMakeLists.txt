@@ -33,13 +33,8 @@ target_include_directories(
   moveit_setup_app_plugins
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
          $<INSTALL_INTERFACE:include/moveit_setup_app_plugins>)
-target_link_libraries(
-  moveit_setup_app_plugins
-  ament_index_cpp::ament_index_cpp
-  moveit_ros_visualization::moveit_ros_visualization
-  moveit_setup_framework::moveit_setup_framework
-  pluginlib::pluginlib
-  rclcpp::rclcpp)
+target_link_libraries(moveit_setup_app_plugins
+                      moveit_setup_framework::moveit_setup_framework)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

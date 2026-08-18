@@ -18,14 +18,7 @@ moveit_package()
 # Finds Boost Components
 include(ConfigExtras.cmake)
 
-set(CONTROL_INTERFACE_LINK_DEPS
-    rclcpp_action::rclcpp_action
-    ${controller_manager_msgs_TARGETS}
-    moveit_core::moveit_core
-    moveit_simple_controller_manager::moveit_simple_controller_manager
-    pluginlib::pluginlib
-    ${trajectory_msgs_TARGETS}
-    Boost::headers)
+set(CONTROL_INTERFACE_LINK_DEPS moveit_core::moveit_core)
 
 add_library(moveit_ros_control_interface_plugin SHARED
             src/controller_manager_plugin.cpp)
@@ -33,8 +26,10 @@ set_target_properties(
   moveit_ros_control_interface_plugin
   PROPERTIES VERSION "${moveit_ros_control_interface_VERSION}")
 target_include_directories(moveit_ros_control_interface_plugin PRIVATE include)
-target_link_libraries(moveit_ros_control_interface_plugin
-                      ${CONTROL_INTERFACE_LINK_DEPS})
+target_link_libraries(
+  moveit_ros_control_interface_plugin ${controller_manager_msgs_TARGETS}
+  moveit_core::moveit_core
+  moveit_simple_controller_manager::moveit_simple_controller_manager)
 
 add_library(moveit_ros_control_interface_trajectory_plugin SHARED
             src/joint_trajectory_controller_plugin.cpp)
@@ -43,8 +38,9 @@ set_target_properties(
   PROPERTIES VERSION "${moveit_ros_control_interface_VERSION}")
 target_include_directories(moveit_ros_control_interface_trajectory_plugin
                            PRIVATE include)
-target_link_libraries(moveit_ros_control_interface_trajectory_plugin
-                      ${CONTROL_INTERFACE_LINK_DEPS})
+target_link_libraries(
+  moveit_ros_control_interface_trajectory_plugin ${CONTROL_INTERFACE_LINK_DEPS}
+  moveit_simple_controller_manager::moveit_simple_controller_manager)
 
 add_library(moveit_ros_control_interface_gripper_plugin SHARED
             src/gripper_command_controller_plugin.cpp)
@@ -53,9 +49,9 @@ set_target_properties(
   PROPERTIES VERSION "${moveit_ros_control_interface_VERSION}")
 target_include_directories(moveit_ros_control_interface_gripper_plugin
                            PRIVATE include)
-target_link_libraries(moveit_ros_control_interface_gripper_plugin
-                      ${CONTROL_INTERFACE_LINK_DEPS})
-
+target_link_libraries(
+  moveit_ros_control_interface_gripper_plugin
+  moveit_simple_controller_manager::moveit_simple_controller_manager)
 add_library(moveit_ros_control_interface_parallel_gripper_plugin SHARED
             src/parallel_gripper_command_controller_plugin.cpp)
 set_target_properties(
@@ -63,8 +59,9 @@ set_target_properties(
   PROPERTIES VERSION "${moveit_ros_control_interface_VERSION}")
 target_include_directories(moveit_ros_control_interface_parallel_gripper_plugin
                            PRIVATE include)
-target_link_libraries(moveit_ros_control_interface_parallel_gripper_plugin
-                      ${CONTROL_INTERFACE_LINK_DEPS})
+target_link_libraries(
+  moveit_ros_control_interface_parallel_gripper_plugin
+  moveit_simple_controller_manager::moveit_simple_controller_manager)
 
 add_library(moveit_ros_control_interface_empty_plugin SHARED
             src/empty_controller_plugin.cpp)
@@ -73,8 +70,9 @@ set_target_properties(
   PROPERTIES VERSION "${moveit_ros_control_interface_VERSION}")
 target_include_directories(moveit_ros_control_interface_empty_plugin
                            PRIVATE include)
-target_link_libraries(moveit_ros_control_interface_empty_plugin
-                      ${CONTROL_INTERFACE_LINK_DEPS})
+target_link_libraries(
+  moveit_ros_control_interface_empty_plugin
+  moveit_simple_controller_manager::moveit_simple_controller_manager)
 
 if(BUILD_TESTING)
   add_subdirectory(test)
@@ -116,6 +114,5 @@ pluginlib_export_plugin_description_file(
   moveit_ros_control_interface moveit_ros_control_interface_plugins.xml)
 
 ament_export_targets(moveit_ros_control_interfaceTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} Boost)
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)

@@ -144,13 +144,11 @@ ament_export_targets(moveit_coreTargets HAS_LIBRARY_TARGET)
 ament_export_dependencies(
   angles
   Bullet
-  common_interfaces
   eigen_stl_containers
   Eigen3
   eigen3_cmake_module
   fcl
   fmt
-  generate_parameter_library
   geometric_shapes
   geometry_msgs
   kdl_parser
@@ -161,7 +159,6 @@ ament_export_dependencies(
   osqp
   pluginlib
   random_numbers
-  rclcpp
   rmw_implementation
   rsl
   ruckig
