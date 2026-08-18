@@ -20,17 +20,8 @@ target_link_libraries(
   moveit_test_utils
   moveit_robot_model
   moveit_kinematics_base
-  rsl::rsl
-  ament_index_cpp::ament_index_cpp
-  Boost::headers
-  Boost::regex
-  ${geometry_msgs_TARGETS}
-  urdf::urdf
   pluginlib::pluginlib
-  srdfdom::srdfdom
-  urdfdom::urdf_parser
-  rclcpp::rclcpp
-  fmt::fmt)
+  )
 set_target_properties(moveit_test_utils PROPERTIES VERSION
                                                    "${${PROJECT_NAME}_VERSION}")
 

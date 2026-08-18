@@ -26,9 +26,9 @@ target_include_directories(
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
          $<INSTALL_INTERFACE:include/moveit_setup_simulation>)
 target_link_libraries(
-  moveit_setup_simulation ament_index_cpp::ament_index_cpp
-  moveit_setup_framework::moveit_setup_framework pluginlib::pluginlib
-  rclcpp::rclcpp)
+  moveit_setup_simulation
+  moveit_setup_framework::moveit_setup_framework
+  )
 
 install(DIRECTORY templates DESTINATION share/moveit_setup_simulation)
 
@@ -44,7 +44,6 @@ install(FILES moveit_setup_framework_plugins.xml
         DESTINATION share/moveit_setup_simulation)
 install(DIRECTORY include/ DESTINATION include/moveit_setup_simulation)
 
-ament_export_targets(moveit_setup_simulationTargets HAS_LIBRARY_TARGET)
 pluginlib_export_plugin_description_file(moveit_setup_framework
                                          moveit_setup_framework_plugins.xml)
 

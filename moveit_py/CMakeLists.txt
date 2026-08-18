@@ -2,7 +2,6 @@ cmake_minimum_required(VERSION 3.22)
 project(moveit_py)
 
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)
 find_package(rclpy REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
@@ -52,7 +51,6 @@ pybind11_add_module(
 target_link_libraries(
   core
   PRIVATE moveit_ros_planning::moveit_cpp
-          rclcpp::rclcpp
           moveit_core::moveit_transforms
           moveit_core::moveit_kinematic_constraints
           moveit_core::moveit_planning_interface
@@ -77,8 +75,9 @@ target_link_libraries(
           moveit_ros_planning::moveit_planning_scene_monitor
           moveit_ros_planning::moveit_trajectory_execution_manager
           moveit_core::moveit_utils
-          rclcpp::rclcpp
-          moveit_py_utils)
+          #rclcpp::rclcpp
+          moveit_py_utils
+          )
 configure_build_install_location(planning)
 
 if(BUILD_TESTING)

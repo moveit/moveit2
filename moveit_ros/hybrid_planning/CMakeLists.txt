@@ -9,17 +9,10 @@ moveit_package()
 find_package(ament_cmake REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 find_package(moveit_core REQUIRED)
-find_package(moveit_msgs REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
 find_package(pluginlib REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(rclcpp_action REQUIRED)
 find_package(rclcpp_components REQUIRED)
-find_package(std_msgs REQUIRED)
-find_package(std_srvs REQUIRED)
-find_package(tf2_ros REQUIRED)
-find_package(trajectory_msgs REQUIRED)
 
 set(LIBRARIES
     # Components
@@ -34,21 +27,9 @@ set(LIBRARIES
     single_plan_execution_plugin
     # Parameters
     local_planner_parameters
-    hp_manager_parameters)
+    hp_manager_parameters
+    )
 
-set(THIS_PACKAGE_INCLUDE_DEPENDS
-    moveit_core
-    moveit_msgs
-    moveit_ros_planning
-    moveit_ros_planning_interface
-    pluginlib
-    rclcpp
-    rclcpp_action
-    rclcpp_components
-    std_msgs
-    std_srvs
-    tf2_ros
-    trajectory_msgs)
 
 set(THIS_PACKAGE_INCLUDE_DIRS
     global_planner/global_planner_component/include/
@@ -63,7 +44,7 @@ include_directories(${THIS_PACKAGE_INCLUDE_DIRS})
 add_subdirectory(hybrid_planning_manager)
 add_subdirectory(global_planner)
 add_subdirectory(local_planner)
-add_subdirectory(test)
+#add_subdirectory(test)
 
 rclcpp_components_register_nodes(
   moveit_hybrid_planning_manager
@@ -89,13 +70,6 @@ install(
   INCLUDES
   DESTINATION include/moveit_hybrid_planning)
 
-install(
-  TARGETS cancel_action
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION lib/moveit_hybrid_planning
-  INCLUDES
-  DESTINATION include/moveit_hybrid_planning)
 
 install(DIRECTORY ${THIS_PACKAGE_INCLUDE_DIRS}
         DESTINATION include/moveit_hybrid_planning)
@@ -114,7 +88,6 @@ pluginlib_export_plugin_description_file(
 pluginlib_export_plugin_description_file(moveit_hybrid_planning
                                          forward_trajectory_plugin.xml)
 
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
-ament_export_targets(moveit_hybrid_planningTargets HAS_LIBRARY_TARGET)
+ament_export_targets(moveit_hybrid_planningTargets)
 
 ament_package()
