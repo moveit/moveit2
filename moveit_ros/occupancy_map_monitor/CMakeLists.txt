@@ -54,14 +54,7 @@ add_executable(moveit_ros_occupancy_map_server src/occupancy_map_server.cpp)
 target_link_libraries(
   moveit_ros_occupancy_map_server
   PRIVATE moveit_ros_occupancy_map_monitor
-          rclcpp::rclcpp
-          moveit_core::moveit_core
-          ${moveit_msgs_TARGETS}
-          pluginlib::pluginlib
-          octomap
-          geometric_shapes::geometric_shapes
-          tf2_ros::tf2_ros
-          Boost::headers)
+          )
 
 install(
   TARGETS moveit_ros_occupancy_map_monitor
@@ -77,7 +70,8 @@ install(TARGETS moveit_ros_occupancy_map_server
 install(DIRECTORY include/ DESTINATION include/moveit_ros_occupancy_map_monitor)
 
 ament_export_targets(moveit_ros_occupancy_map_monitorTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} eigen3_cmake_module)
+ament_export_dependencies(#${THIS_PACKAGE_INCLUDE_DEPENDS}
+eigen3_cmake_module)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gmock REQUIRED)

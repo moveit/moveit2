@@ -30,22 +30,6 @@ set(THIS_PACKAGE_LIBRARIES
     moveit_common_planning_interface_objects moveit_planning_scene_interface
     moveit_move_group_interface)
 
-set(THIS_PACKAGE_INCLUDE_DEPENDS
-    geometry_msgs
-    moveit_msgs
-    moveit_core
-    moveit_ros_planning
-    moveit_ros_warehouse
-    moveit_ros_move_group
-    moveit_ros_occupancy_map_monitor
-    tf2
-    tf2_eigen
-    tf2_geometry_msgs
-    tf2_ros
-    rclcpp
-    rclcpp_action
-    Eigen3)
-
 include_directories(${THIS_PACKAGE_INCLUDE_DIRS})
 
 add_subdirectory(common_planning_interface_objects)
@@ -93,6 +77,6 @@ install(
   DESTINATION include/moveit_ros_planning_interface)
 
 ament_export_targets(moveit_ros_planning_interfaceTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(moveit_ros_move_group moveit_ros_warehouse)
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)

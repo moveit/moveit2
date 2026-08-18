@@ -44,6 +44,7 @@ set(THIS_PACKAGE_INCLUDE_DIRS
     robot_model_loader/include
     trajectory_execution_manager/include)
 
+    
 set(THIS_PACKAGE_LIBRARIES
     default_request_adapter_parameters
     default_response_adapter_parameters
@@ -59,7 +60,8 @@ set(THIS_PACKAGE_LIBRARIES
     moveit_robot_model_loader
     moveit_trajectory_execution_manager
     planning_pipeline_parameters
-    srdf_publisher_node)
+    srdf_publisher_node
+    )
 
 set(THIS_PACKAGE_INCLUDE_DEPENDS
     Eigen3
@@ -127,7 +129,7 @@ install(
   DESTINATION include/moveit_ros_planning)
 
 ament_export_targets(moveit_ros_planningTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(moveit_ros_occupancy_map_monitor rclcpp_lifecycle moveit_core)#${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 rclcpp_components_register_node(
   srdf_publisher_node PLUGIN "moveit_ros_planning::SrdfPublisher" EXECUTABLE
@@ -143,3 +145,4 @@ if(BUILD_TESTING)
 endif()
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)
+
