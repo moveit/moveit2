@@ -19,13 +19,14 @@ moveit_package()
 include(ConfigExtras.cmake)
 
 set(CONTROL_INTERFACE_LINK_DEPS
-    rclcpp_action::rclcpp_action
-    ${controller_manager_msgs_TARGETS}
+    #rclcpp_action::rclcpp_action
+    #${controller_manager_msgs_TARGETS}
     moveit_core::moveit_core
-    moveit_simple_controller_manager::moveit_simple_controller_manager
-    pluginlib::pluginlib
-    ${trajectory_msgs_TARGETS}
-    Boost::headers)
+    #moveit_simple_controller_manager::moveit_simple_controller_manager
+    #pluginlib::pluginlib
+    #${trajectory_msgs_TARGETS}
+    #Boost::headers
+    )
 
 add_library(moveit_ros_control_interface_plugin SHARED
             src/controller_manager_plugin.cpp)
@@ -116,6 +117,6 @@ pluginlib_export_plugin_description_file(
   moveit_ros_control_interface moveit_ros_control_interface_plugins.xml)
 
 ament_export_targets(moveit_ros_control_interfaceTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} Boost)
+#ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} Boost)
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)

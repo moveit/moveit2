@@ -31,12 +31,13 @@ set_target_properties(
 
 target_link_libraries(
   moveit_simple_controller_manager
-  ${control_msgs_TARGETS}
-  rclcpp::rclcpp
-  rclcpp_action::rclcpp_action
+ # ${control_msgs_TARGETS}
+ # rclcpp::rclcpp
+ # rclcpp_action::rclcpp_action
   moveit_core::moveit_core
-  pluginlib::pluginlib
-  Boost::headers)
+#  pluginlib::pluginlib
+#  Boost::headers
+  )
 
 install(
   TARGETS moveit_simple_controller_manager
@@ -49,7 +50,7 @@ install(
 install(DIRECTORY include/ DESTINATION include/moveit_simple_controller_manager)
 
 ament_export_targets(moveit_simple_controller_managerTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} Boost)
+#ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} Boost)
 
 pluginlib_export_plugin_description_file(
   moveit_core moveit_simple_controller_manager_plugin_description.xml)

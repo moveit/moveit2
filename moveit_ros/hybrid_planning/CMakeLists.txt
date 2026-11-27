@@ -114,7 +114,7 @@ pluginlib_export_plugin_description_file(
 pluginlib_export_plugin_description_file(moveit_hybrid_planning
                                          forward_trajectory_plugin.xml)
 
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+#ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 ament_export_targets(moveit_hybrid_planningTargets HAS_LIBRARY_TARGET)
 
 ament_package()
