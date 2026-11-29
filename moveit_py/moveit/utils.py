@@ -51,15 +51,22 @@ def create_params_file_from_dict(params, node_name):
 
 def get_launch_params_filepaths(cli_args: Optional[List[str]] = None) -> List[str]:
     """
-    A utility that returns the path value after the --params-file arguments.
+    Return the path values after --params-file arguments.
+
+    Raise ValueError if an argument is missing its path.
     """
     if cli_args is None:
         cli_args = sys.argv
 
-    try:
-        indexes = [i for i, v in enumerate(cli_args) if v == "--params-file"]
-        return [cli_args[i + 1] for i in indexes]
-    except IndexError:
-        return [
-            "Failed to parse params file paths from command line arguments. Check that --params-file command line argument is specified."
-        ]
+    paths = []
+    for index, arg in enumerate(cli_args):
+        if arg != "--params-file":
+            continue
+        if (
+            index + 1 >= len(cli_args)
+            or not cli_args[index + 1]
+            or cli_args[index + 1].startswith("-")
+        ):
+            raise ValueError("--params-file requires a path")
+        paths.append(cli_args[index + 1])
+    return paths
