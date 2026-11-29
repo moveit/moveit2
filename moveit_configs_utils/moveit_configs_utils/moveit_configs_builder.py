@@ -54,6 +54,7 @@ from pathlib import Path
 from typing import Optional, List, Dict
 import logging
 import re
+import shlex
 from dataclasses import dataclass, field
 from ament_index_python.packages import get_package_share_directory
 
@@ -185,7 +186,7 @@ class MoveItConfigsBuilder(ParameterBuilder):
 
                 if xacro_args := urdf_config.get("xacro_args"):
                     self.__urdf_xacro_args = dict(
-                        arg.split(":=") for arg in xacro_args.split(" ") if arg
+                        arg.split(":=") for arg in shlex.split(xacro_args)
                     )
 
             if srdf_config := config.get("srdf", config.get("SRDF")):
