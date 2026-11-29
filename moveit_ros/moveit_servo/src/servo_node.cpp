@@ -62,6 +62,18 @@ rclcpp::Time convertClockType(const rclcpp::Time& time, rcl_clock_type_t new_clo
   }
   return time;
 }
+
+// Clamp a command header stamp that lies more than future_tolerance ahead of now back to now,
+// so a future-stamped command still expires incoming_command_timeout after the publisher stops.
+// Small positive skew (e.g. millisecond scheduling jitter) is left untouched.
+rclcpp::Time clampFutureStamp(const rclcpp::Time& stamp, const rclcpp::Time& now, const double future_tolerance)
+{
+  if ((stamp - now) > rclcpp::Duration::from_seconds(future_tolerance))
+  {
+    return now;
+  }
+  return stamp;
+}
 }  // namespace
 
 rclcpp::node_interfaces::NodeBaseInterface::SharedPtr ServoNode::get_node_base_interface()
@@ -208,21 +220,40 @@ void ServoNode::switchCommandType(const std::shared_ptr<moveit_msgs::srv::ServoC
   response->success = (request->command_type == static_cast<int8_t>(servo_->getCommandType()));
 }
 
+void ServoNode::clampFutureCommandStamp(builtin_interfaces::msg::Time& stamp)
+{
+  const rclcpp::Time now = node_->now();
+  const rclcpp::Time stamped_time(stamp);
+  const rclcpp::Time clamped_time =
+      clampFutureStamp(stamped_time, now, servo_params_.incoming_command_future_tolerance);
+  if (clamped_time != stamped_time)
+  {
+    RCLCPP_WARN_THROTTLE(node_->get_logger(), *node_->get_clock(), 1000,
+                         "Command header stamp is %.3f s in the future; clamping it to the receipt time. "
+                         "Check clock synchronization between the commanding and servo machines.",
+                         (stamped_time - now).seconds());
+    stamp = clamped_time;
+  }
+}
+
 void ServoNode::jointJogCallback(const control_msgs::msg::JointJog::ConstSharedPtr& msg)
 {
   latest_joint_jog_ = *msg;
+  clampFutureCommandStamp(latest_joint_jog_.header.stamp);
   new_joint_jog_msg_ = true;
 }
 
 void ServoNode::twistCallback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr& msg)
 {
   latest_twist_ = *msg;
+  clampFutureCommandStamp(latest_twist_.header.stamp);
   new_twist_msg_ = true;
 }
 
 void ServoNode::poseCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr& msg)
 {
   latest_pose_ = *msg;
+  clampFutureCommandStamp(latest_pose_.header.stamp);
   new_pose_msg_ = true;
 }
 
