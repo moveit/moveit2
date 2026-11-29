@@ -77,3 +77,18 @@ def test_xacro_describe_mappings():
 
 def test_xacro_describe_no_mappings():
     assert "robot.urdf.xacro" in Xacro("robot.urdf.xacro").describe()
+
+
+def test_xacro_describe_preserves_iterator_mappings():
+    xacro = Xacro(
+        str(Path(__file__).parent / "robot.urdf.xacro"),
+        mappings={
+            iter(["post", "fix"]): iter(["blue"]),
+            "number": "1",
+        },
+    )
+    context = LaunchContext()
+    assert "blue" in xacro.describe()
+    assert "blue" in xacro.describe()
+    assert 'name="link_blue"' in xacro.perform(context)
+    assert 'name="link_blue"' in xacro.perform(context)

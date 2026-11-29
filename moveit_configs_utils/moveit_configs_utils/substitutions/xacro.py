@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Iterable, Text, Optional
 
@@ -23,10 +24,13 @@ class Xacro(Substitution):
         super().__init__()
 
         self.__file_path = normalize_to_list_of_substitutions(file_path)
-        if mappings is None:
-            self.__mappings = {}
-        else:
-            self.__mappings = mappings
+        # Describing a mapping must not consume one-shot input before execution.
+        self.__mappings = {
+            tuple(key) if isinstance(key, Iterator) else key: (
+                tuple(value) if isinstance(value, Iterator) else value
+            )
+            for key, value in (mappings or {}).items()
+        }
 
     @classmethod
     def parse(cls, data: Iterable[SomeSubstitutionsType]):
