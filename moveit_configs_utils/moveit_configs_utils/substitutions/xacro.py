@@ -51,10 +51,17 @@ class Xacro(Substitution):
 
     def describe(self) -> Text:
         """Return a description of this substitution as a string."""
+
+        def describe_value(value):
+            return "".join(
+                part.describe() for part in normalize_to_list_of_substitutions(value)
+            )
+
         mappings_formatted = ", ".join(
-            [f"{k.describe()}:={v.describe()}" for k, v in self.mappings.items()]
+            f"{describe_value(key)}:={describe_value(value)}"
+            for key, value in self.mappings.items()
         )
-        return f"Xacro(file_path = {self.file_path}, mappings = {mappings_formatted})"
+        return f"Xacro(file_path = {describe_value(self.file_path)}, mappings = {mappings_formatted})"
 
     def perform(self, context: LaunchContext) -> Text:
         """
