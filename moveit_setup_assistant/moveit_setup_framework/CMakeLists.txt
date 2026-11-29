@@ -101,4 +101,10 @@ ament_export_dependencies(rviz_rendering)
 pluginlib_export_plugin_description_file(moveit_setup_framework
                                          moveit_setup_framework_plugins.xml)
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_urdf_config test/test_urdf_config.cpp)
+  target_link_libraries(test_urdf_config moveit_setup_framework)
+endif()
+
 ament_package()

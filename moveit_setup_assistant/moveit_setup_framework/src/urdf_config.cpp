@@ -57,8 +57,9 @@ void URDFConfig::loadPrevious(const std::filesystem::path& /*config_package_path
     throw std::runtime_error("cannot find relative_path property in URDF");
   }
 
-  getYamlProperty(node, "xacro_args", xacro_args_);
-  loadFromPackage(urdf_pkg_name_, urdf_pkg_relative_path_, xacro_args_);
+  std::string xacro_args;
+  getYamlProperty(node, "xacro_args", xacro_args);
+  loadFromPackage(urdf_pkg_name_, urdf_pkg_relative_path_, xacro_args);
 }
 
 YAML::Node URDFConfig::saveToYaml() const
@@ -130,6 +131,7 @@ void URDFConfig::loadFromPackage(const std::filesystem::path& package_name, cons
   urdf_pkg_name_ = package_name.string();
   urdf_pkg_relative_path_ = relative_path;
   xacro_args_ = xacro_args;
+  xacro_args_vec_ = { xacro_args_ };
 
   urdf_path_ = package_path / relative_path;
   load();
