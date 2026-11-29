@@ -9,6 +9,7 @@ from moveit_configs_utils import MoveItConfigsBuilder
     "saved_args, expected",
     [
         ('robot_name:=custom label:="two words"', "two words"),
+        ('robot_name:=custom label:="two := words"', "two := words"),
         ("robot_name:=custom\tlabel:=plain", "plain"),
     ],
 )

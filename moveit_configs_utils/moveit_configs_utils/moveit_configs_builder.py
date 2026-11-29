@@ -186,7 +186,7 @@ class MoveItConfigsBuilder(ParameterBuilder):
 
                 if xacro_args := urdf_config.get("xacro_args"):
                     self.__urdf_xacro_args = dict(
-                        arg.split(":=") for arg in shlex.split(xacro_args)
+                        arg.split(":=", 1) for arg in shlex.split(xacro_args)
                     )
 
             if srdf_config := config.get("srdf", config.get("SRDF")):
