@@ -98,6 +98,8 @@ if(BUILD_TESTING)
       WORKING_DIRECTORY
       "${CMAKE_SOURCE_DIR}")
   endforeach()
+  ament_add_pytest_test(test_policy_activation
+                        test/unit/test_policy_activation.py TIMEOUT 60)
 endif()
 
 ament_export_targets(moveit_py_utilsTargets HAS_LIBRARY_TARGET)
