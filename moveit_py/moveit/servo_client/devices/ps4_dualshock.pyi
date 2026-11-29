@@ -59,7 +59,9 @@ class DualShockButtons:
 class PS4DualShock:
     Axes: DualShockAxes
     Buttons: DualShockButtons
-    def __init__(self, Axes, Buttons) -> None: ...
+    def __init__(
+        self, Axes: DualShockAxes = ..., Buttons: DualShockButtons = ...
+    ) -> None: ...
 
 class PS4DualShockTeleop(TeleopDevice):
     logger: RCUtilsLogger
@@ -68,7 +70,7 @@ class PS4DualShockTeleop(TeleopDevice):
         ee_frame_name: str,
         node_name: str = ...,
         device_name: str = ...,
-        device_config: PS4DualShock = ...,
+        device_config: PS4DualShock | None = None,
     ) -> None: ...
     def publish_command(self, data) -> None: ...
     def record() -> None: ...
