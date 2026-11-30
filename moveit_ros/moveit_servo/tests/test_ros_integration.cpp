@@ -282,6 +282,42 @@ TEST_F(ServoRosFixture, testFutureStampedTwistExpires)
   EXPECT_LT(max_displacement(halted_positions, get_positions()), 1e-3);
 }
 
+TEST_F(ServoRosFixture, testNegativeStampIgnored)
+{
+  // A command with a negative header stamp cannot be converted to rclcpp::Time. Servo must ignore it
+  // instead of throwing, and keep executing valid commands afterwards.
+  waitForJointStates();
+
+  auto twist_publisher = servo_test_node_->create_publisher<geometry_msgs::msg::TwistStamped>(
+      "/servo_node/delta_twist_cmds", rclcpp::SystemDefaultsQoS());
+
+  auto request = std::make_shared<moveit_msgs::srv::ServoCommandType::Request>();
+  request->command_type = moveit_msgs::srv::ServoCommandType::Request::TWIST;
+  auto response = switch_input_client_->async_send_request(request);
+  ASSERT_EQ(response.get()->success, true);
+
+  geometry_msgs::msg::TwistStamped twist_cmd;
+  twist_cmd.header.frame_id = "panda_link0";  // Planning frame
+  twist_cmd.twist.angular.z = 0.5;
+
+  twist_cmd.header.stamp.sec = -1;
+  for (size_t count = 0; rclcpp::ok() && count < 10; ++count)
+  {
+    twist_publisher->publish(twist_cmd);
+    rclcpp::sleep_for(std::chrono::milliseconds(20));
+  }
+  rclcpp::sleep_for(std::chrono::milliseconds(200));
+
+  const int traj_count_before = traj_count_;
+  for (size_t count = 0; rclcpp::ok() && count < 25; ++count)
+  {
+    twist_cmd.header.stamp = servo_test_node_->now();
+    twist_publisher->publish(twist_cmd);
+    rclcpp::sleep_for(std::chrono::milliseconds(20));
+  }
+  EXPECT_GT(traj_count_, traj_count_before);
+}
+
 }  // namespace
 
 int main(int argc, char** argv)

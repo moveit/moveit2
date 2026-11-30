@@ -75,6 +75,18 @@ bool isCommandStale(const rclcpp::Time& now, const builtin_interfaces::msg::Time
   return (now.nanoseconds() - effective_stamp_ns) >= rclcpp::Duration::from_seconds(timeout).nanoseconds();
 }
 
+// rclcpp::Time cannot represent negative stamps (its constructor throws), so such commands are ignored
+bool hasNegativeStamp(const rclcpp::Node::SharedPtr& node, const builtin_interfaces::msg::Time& stamp)
+{
+  if (stamp.sec < 0)
+  {
+    RCLCPP_WARN_THROTTLE(node->get_logger(), *node->get_clock(), 5000,
+                         "Ignoring command with negative header stamp (sec = %d).", stamp.sec);
+    return true;
+  }
+  return false;
+}
+
 void warnIfStampAhead(const rclcpp::Node::SharedPtr& node, const builtin_interfaces::msg::Time& stamp,
                       const rclcpp::Time& receipt_time, double timeout)
 {
@@ -236,6 +248,10 @@ void ServoNode::switchCommandType(const std::shared_ptr<moveit_msgs::srv::ServoC
 
 void ServoNode::jointJogCallback(const control_msgs::msg::JointJog::ConstSharedPtr& msg)
 {
+  if (hasNegativeStamp(node_, msg->header.stamp))
+  {
+    return;
+  }
   const rclcpp::Time receipt_time = node_->now();
   warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
   // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
@@ -247,6 +263,10 @@ void ServoNode::jointJogCallback(const control_msgs::msg::JointJog::ConstSharedP
 
 void ServoNode::twistCallback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr& msg)
 {
+  if (hasNegativeStamp(node_, msg->header.stamp))
+  {
+    return;
+  }
   const rclcpp::Time receipt_time = node_->now();
   warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
   // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
@@ -258,6 +278,10 @@ void ServoNode::twistCallback(const geometry_msgs::msg::TwistStamped::ConstShare
 
 void ServoNode::poseCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr& msg)
 {
+  if (hasNegativeStamp(node_, msg->header.stamp))
+  {
+    return;
+  }
   const rclcpp::Time receipt_time = node_->now();
   warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
   // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
