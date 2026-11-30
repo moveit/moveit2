@@ -1,4 +1,5 @@
 import importlib
+import inspect
 from pathlib import Path
 import sys
 from types import ModuleType
@@ -42,3 +43,11 @@ def test_default_teleop_configs_are_independent(dualshock_module):
     first.Axes.LEFT_STICK_X = 9
     assert second.Axes.LEFT_STICK_X == 0
     assert third is explicit
+
+
+def test_teleop_device_remains_abstract(dualshock_module):
+    from rclpy.node import Node
+
+    assert issubclass(dualshock_module.TeleopDevice, Node)
+    assert inspect.isabstract(dualshock_module.TeleopDevice)
+    assert not inspect.isabstract(dualshock_module.PS4DualShockTeleop)

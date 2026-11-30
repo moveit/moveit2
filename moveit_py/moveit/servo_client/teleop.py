@@ -45,7 +45,7 @@ from sensor_msgs.msg import Joy
 from std_srvs.srv import Trigger
 
 
-class TeleopDevice(ABC, Node):
+class TeleopDevice(Node, ABC):
     """
     An abstract base class for a teleoperation device.
 
