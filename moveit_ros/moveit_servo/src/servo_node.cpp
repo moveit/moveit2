@@ -69,14 +69,17 @@ rclcpp::Time convertClockType(const rclcpp::Time& time, rcl_clock_type_t new_clo
 bool isCommandStale(const rclcpp::Time& now, const builtin_interfaces::msg::Time& stamp,
                     const rclcpp::Time& receipt_time, double timeout)
 {
-  const int64_t effective_stamp_ns = std::min(rclcpp::Time(stamp).nanoseconds(), receipt_time.nanoseconds());
+  // Interpret the stamp on the receipt time's clock, so both are compared on the same clock source
+  const rclcpp::Time stamp_time(stamp, receipt_time.get_clock_type());
+  const int64_t effective_stamp_ns = std::min(stamp_time.nanoseconds(), receipt_time.nanoseconds());
   return (now.nanoseconds() - effective_stamp_ns) >= rclcpp::Duration::from_seconds(timeout).nanoseconds();
 }
 
 void warnIfStampAhead(const rclcpp::Node::SharedPtr& node, const builtin_interfaces::msg::Time& stamp,
                       const rclcpp::Time& receipt_time, double timeout)
 {
-  const double ahead_s = static_cast<double>(rclcpp::Time(stamp).nanoseconds() - receipt_time.nanoseconds()) * 1e-9;
+  const rclcpp::Time stamp_time(stamp, receipt_time.get_clock_type());
+  const double ahead_s = static_cast<double>(stamp_time.nanoseconds() - receipt_time.nanoseconds()) * 1e-9;
   if (ahead_s > timeout)
   {
     RCLCPP_WARN_THROTTLE(node->get_logger(), *node->get_clock(), 5000,
