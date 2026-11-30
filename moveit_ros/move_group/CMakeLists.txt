@@ -165,5 +165,5 @@ if(BUILD_TESTING)
 endif()
 
 ament_export_targets(moveit_ros_move_groupTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(std_srvs)
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)

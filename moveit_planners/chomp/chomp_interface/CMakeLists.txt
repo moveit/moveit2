@@ -10,10 +10,8 @@ find_package(ament_cmake REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(chomp_motion_planner REQUIRED)
 find_package(pluginlib REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(rsl REQUIRED)
 
-#set(THIS_PACKAGE_INCLUDE_DEPENDS moveit_core chomp_motion_planner moveit_core pluginlib rclcpp rsl)
+#set(THIS_PACKAGE_INCLUDE_DEPENDS moveit_core chomp_motion_planner moveit_core pluginlib)
 
 include_directories(include)
 
@@ -23,22 +21,13 @@ set_target_properties(moveit_chomp_interface
                       PROPERTIES VERSION "${moveit_planners_chomp_VERSION}")
 target_link_libraries(
   moveit_chomp_interface
-  #moveit_core::moveit_core
   chomp_motion_planner::chomp_motion_planner
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #rsl::rsl
   )
 
 add_library(moveit_chomp_planner_plugin SHARED src/chomp_plugin.cpp)
 target_link_libraries(
   moveit_chomp_planner_plugin
   moveit_chomp_interface
-  #moveit_core::moveit_core
-  #chomp_motion_planner::chomp_motion_planner
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #rsl::rsl
   )
 
 install(

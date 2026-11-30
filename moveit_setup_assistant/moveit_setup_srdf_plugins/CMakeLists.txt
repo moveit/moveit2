@@ -3,7 +3,6 @@ project(moveit_setup_srdf_plugins LANGUAGES CXX)
 
 # Common cmake code applied to all moveit packages
 find_package(moveit_common REQUIRED)
-find_package(moveit_core REQUIRED)
 moveit_package()
 
 find_package(ament_cmake REQUIRED)
@@ -90,7 +89,7 @@ install(FILES moveit_setup_framework_plugins.xml
         DESTINATION share/moveit_setup_srdf_plugins)
 install(DIRECTORY include/ DESTINATION include/moveit_setup_srdf_plugins)
 
-#ament_export_targets(moveit_setup_srdf_pluginsTargets HAS_LIBRARY_TARGET)
+ament_export_targets(moveit_setup_srdf_pluginsTargets HAS_LIBRARY_TARGET)
 pluginlib_export_plugin_description_file(moveit_setup_framework
                                          moveit_setup_framework_plugins.xml)
 

@@ -46,6 +46,7 @@ target_link_libraries(
   ${geometry_msgs_TARGETS}
   moveit_ros_planning_interface::moveit_ros_planning_interface
   moveit_ros_warehouse::moveit_ros_warehouse
+  moveit_core::moveit_core
   rclcpp::rclcpp
   tf2::tf2
   tf2_ros::tf2_ros

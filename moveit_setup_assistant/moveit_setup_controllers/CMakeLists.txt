@@ -3,7 +3,6 @@ project(moveit_setup_controllers LANGUAGES CXX)
 
 # Common cmake code applied to all moveit packages
 find_package(moveit_common REQUIRED)
-find_package(moveit_core REQUIRED)
 moveit_package()
 
 find_package(ament_cmake REQUIRED)

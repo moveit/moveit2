@@ -9,8 +9,6 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(moveit_core REQUIRED)
-find_package(moveit_msgs REQUIRED)
-find_package(moveit_ros_occupancy_map_monitor REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
 find_package(moveit_ros_warehouse REQUIRED)
 find_package(pluginlib REQUIRED)
@@ -39,7 +37,6 @@ endif()
 target_link_libraries(
   moveit_ros_benchmarks
   rclcpp::rclcpp
-  ${moveit_msgs_TARGETS}
   #Boost::headers
   #Boost::date_time
   #tf2_eigen::tf2_eigen
@@ -63,7 +60,7 @@ install(
   DESTINATION include/moveit_ros_benchmarks)
 
 ament_export_targets(moveit_ros_benchmarksTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+#ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 install(TARGETS moveit_run_benchmark DESTINATION lib/moveit_ros_benchmarks)
 

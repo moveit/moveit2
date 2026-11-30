@@ -56,13 +56,14 @@ set_target_properties(moveit_ompl_planner_plugin
 target_link_libraries(
   moveit_ompl_planner_plugin
   moveit_ompl_interface
-  ompl::ompl
-  moveit_core::moveit_core
-  moveit_ros_planning::moveit_ros_planning
-  rclcpp::rclcpp
-  pluginlib::pluginlib
-  tf2_ros::tf2_ros
-  Boost::headers)
+  #ompl::ompl
+  #moveit_core::moveit_core
+  #moveit_ros_planning::moveit_ros_planning
+  #rclcpp::rclcpp
+  #pluginlib::pluginlib
+  #tf2_ros::tf2_ros
+  #Boost::headers
+  )
 
 install(TARGETS moveit_generate_state_database
         RUNTIME DESTINATION lib/${PROJECT_NAME})
@@ -89,8 +90,7 @@ if(BUILD_TESTING)
   ament_add_gtest(test_planning_context_manager
                   test/test_planning_context_manager.cpp)
   target_link_libraries(
-    test_planning_context_manager moveit_ompl_interface
-    moveit_core::moveit_core tf2_eigen::tf2_eigen Boost::headers Eigen3::Eigen)
+    test_planning_context_manager moveit_ompl_interface Eigen3::Eigen)
 
   # Disabling flaky test TODO (vatanaksoytezer): Uncomment once this is fixed
   # ament_add_gtest(test_ompl_constraints test/test_ompl_constraints.cpp)
@@ -100,23 +100,21 @@ if(BUILD_TESTING)
   ament_add_gtest(test_constrained_planning_state_space
                   test/test_constrained_planning_state_space.cpp)
   target_link_libraries(
-    test_constrained_planning_state_space moveit_ompl_interface ompl::ompl
-    moveit_core::moveit_core Boost::headers Eigen3::Eigen)
+    test_constrained_planning_state_space moveit_ompl_interface Eigen3::Eigen)
   set_target_properties(test_constrained_planning_state_space
                         PROPERTIES LINK_FLAGS "${OpenMP_CXX_FLAGS}")
 
   ament_add_gtest(test_constrained_state_validity_checker
                   test/test_constrained_state_validity_checker.cpp)
   target_link_libraries(
-    test_constrained_state_validity_checker moveit_ompl_interface ompl::ompl
-    moveit_core::moveit_core Boost::headers Eigen3::Eigen)
+    test_constrained_state_validity_checker moveit_ompl_interface Eigen3::Eigen)
   set_target_properties(test_constrained_state_validity_checker
                         PROPERTIES LINK_FLAGS "${OpenMP_CXX_FLAGS}")
 
   ament_add_gtest(test_threadsafe_state_storage
                   test/test_threadsafe_state_storage.cpp)
   target_link_libraries(test_threadsafe_state_storage moveit_ompl_interface
-                        moveit_core::moveit_core Boost::headers Eigen3::Eigen)
+                        Eigen3::Eigen)
   set_target_properties(test_threadsafe_state_storage
                         PROPERTIES LINK_FLAGS "${OpenMP_CXX_FLAGS}")
 

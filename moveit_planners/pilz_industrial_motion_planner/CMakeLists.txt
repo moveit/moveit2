@@ -11,48 +11,18 @@ find_package(Eigen3 REQUIRED)
 # TODO(henning): Enable when this is available
 # find_package(joint_limits_interface REQUIRED)
 find_package(generate_parameter_library REQUIRED)
-find_package(geometry_msgs REQUIRED)
 find_package(moveit_core REQUIRED)
-find_package(moveit_msgs REQUIRED)
 find_package(moveit_ros_move_group REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
 find_package(pluginlib REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(tf2 REQUIRED)
-find_package(tf2_eigen REQUIRED)
-find_package(tf2_eigen_kdl REQUIRED)
-find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_kdl REQUIRED)
-find_package(tf2_ros REQUIRED)
-
+find_package(tf2_eigen_kdl REQUIRED)
 find_package(orocos_kdl REQUIRED)
-find_package(Boost CONFIG REQUIRED COMPONENTS)
 
 # ##############################################################################
 # Build ##
 # ##############################################################################
 include_directories(include)
-
-set(THIS_PACKAGE_INCLUDE_DEPENDS
-    Eigen3
-    eigen3_cmake_module
-    # joint_limits_interface
-    generate_parameter_library
-    geometry_msgs
-    moveit_core
-    moveit_msgs
-    moveit_ros_move_group
-    moveit_ros_planning
-    pluginlib
-    rclcpp
-    tf2
-    tf2_eigen
-    tf2_eigen_kdl
-    tf2_geometry_msgs
-    tf2_kdl
-    tf2_ros
-    orocos_kdl
-    Boost)
 
 # ##############################################################################
 # Libraries ##
@@ -70,50 +40,19 @@ add_library(
 target_link_libraries(
   joint_limits_common
   cartesian_limits_parameters
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
   moveit_core::moveit_utils
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
   moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
   random_numbers::random_numbers
   srdfdom::srdfdom
   geometric_shapes::geometric_shapes
   eigen_stl_containers::eigen_stl_containers
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 add_library(planning_context_loader_base SHARED src/planning_context_loader.cpp)
 target_link_libraries(
   planning_context_loader_base
   cartesian_limits_parameters
-##  joint_limits_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
+  ${moveit_ros_planning_interface_TARGETS}
   )
 
 add_library(
@@ -123,23 +62,9 @@ add_library(
 target_link_libraries(
   trajectory_generation_common
   cartesian_limits_parameters
-##  joint_limits_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
+  moveit_ros_planning::moveit_ros_planning
   tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
+  tf2_kdl::tf2_kdl
   )
 
 add_library(command_list_manager SHARED src/command_list_manager.cpp
@@ -147,24 +72,7 @@ add_library(command_list_manager SHARED src/command_list_manager.cpp
 target_link_libraries(
   command_list_manager
   trajectory_generation_common
- ## joint_limits_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
-  )
+   )
 
 # ##############################################################################
 # Plugins ##
@@ -175,23 +83,6 @@ add_library(pilz_industrial_motion_planner SHARED
 target_link_libraries(
   pilz_industrial_motion_planner
   planning_context_loader_base
-##  joint_limits_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 add_library(
@@ -201,24 +92,6 @@ add_library(
 target_link_libraries(
   planning_context_loader_ptp
   planning_context_loader_base
-##  joint_limits_common
-##  trajectory_generation_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 add_library(
@@ -228,24 +101,6 @@ add_library(
 target_link_libraries(
   planning_context_loader_lin
   planning_context_loader_base
-##  joint_limits_common
-##  trajectory_generation_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 add_library(
@@ -255,24 +110,6 @@ add_library(
 target_link_libraries(
   planning_context_loader_circ
   planning_context_loader_base
-##  joint_limits_common
-##  trajectory_generation_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 add_library(
@@ -283,24 +120,6 @@ add_library(
 target_link_libraries(
   planning_context_loader_polyline
   planning_context_loader_base
-##  joint_limits_common
-##  trajectory_generation_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 add_library(sequence_capability SHARED src/move_group_sequence_action.cpp
@@ -308,25 +127,7 @@ add_library(sequence_capability SHARED src/move_group_sequence_action.cpp
 target_link_libraries(
   sequence_capability
   joint_limits_common
-##  command_list_manager
-##  trajectory_generation_common
-  #Eigen3::Eigen
-  #${geometry_msgs_TARGETS}
-  #moveit_core::moveit_core
-  #${moveit_msgs_TARGETS}
   ${moveit_ros_planning_interface_TARGETS}
-  #moveit_ros_move_group::moveit_ros_move_group
-  #moveit_ros_planning::moveit_ros_planning
-  #pluginlib::pluginlib
-  #rclcpp::rclcpp
-  #tf2::tf2
-  #tf2_eigen::tf2_eigen
-  #tf2_eigen_kdl::tf2_eigen_kdl
-  #tf2_geometry_msgs::tf2_geometry_msgs
-  #tf2_kdl::tf2_kdl
-  #tf2_ros::tf2_ros
-  #${orocos_kdl_LIBRARIES}
-  #Boost::headers
   )
 
 # ##############################################################################

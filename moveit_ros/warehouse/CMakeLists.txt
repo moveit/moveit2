@@ -11,8 +11,6 @@ find_package(rclcpp REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(warehouse_ros REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
-find_package(moveit_ros_occupancy_map_monitor REQUIRED)
-#find_package(moveit_ros_planning_interface REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(tf2_ros REQUIRED)
 
@@ -110,6 +108,6 @@ install(
   DESTINATION include/moveit_ros_warehouse)
 
 ament_export_targets(moveit_ros_warehouseTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(warehouse_ros fmt moveit_core moveit_ros_planning)
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)
