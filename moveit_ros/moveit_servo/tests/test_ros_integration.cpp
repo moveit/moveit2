@@ -212,6 +212,16 @@ TEST_F(ServoRosFixture, testPose)
   ASSERT_EQ(status_, moveit_servo::StatusCode::NO_WARNING);
 }
 
+// Waits until the publisher is matched with at least one subscription, so published commands are not dropped
+bool waitForSubscription(const rclcpp::PublisherBase::SharedPtr& publisher)
+{
+  for (size_t count = 0; rclcpp::ok() && count < 100 && publisher->get_subscription_count() == 0; ++count)
+  {
+    rclcpp::sleep_for(std::chrono::milliseconds(20));
+  }
+  return publisher->get_subscription_count() > 0;
+}
+
 TEST_F(ServoRosFixture, testFutureStampedTwistExpires)
 {
   // A command stamped ahead of Servo's clock (e.g. publisher clock skew) must still expire
@@ -257,7 +267,11 @@ TEST_F(ServoRosFixture, testFutureStampedTwistExpires)
   auto response = switch_input_client_->async_send_request(request);
   ASSERT_EQ(response.get()->success, true);
 
-  rclcpp::sleep_for(std::chrono::milliseconds(200));
+  ASSERT_TRUE(waitForSubscription(twist_publisher));
+  for (size_t count = 0; rclcpp::ok() && count < 100 && get_positions().empty(); ++count)
+  {
+    rclcpp::sleep_for(std::chrono::milliseconds(20));
+  }
   const std::vector<double> start_positions = get_positions();
   ASSERT_FALSE(start_positions.empty());
 
@@ -299,6 +313,9 @@ TEST_F(ServoRosFixture, testNegativeStampIgnored)
   geometry_msgs::msg::TwistStamped twist_cmd;
   twist_cmd.header.frame_id = "panda_link0";  // Planning frame
   twist_cmd.twist.angular.z = 0.5;
+
+  // Make sure Servo receives the negative-stamped commands, otherwise the test passes without exercising them
+  ASSERT_TRUE(waitForSubscription(twist_publisher));
 
   twist_cmd.header.stamp.sec = -1;
   for (size_t count = 0; rclcpp::ok() && count < 10; ++count)
