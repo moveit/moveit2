@@ -45,6 +45,7 @@
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -222,17 +223,22 @@ TEST_F(ServoRosFixture, testFutureStampedTwistExpires)
 
   waitForJointStates();
 
-  std::mutex positions_mutex;
-  std::vector<double> latest_positions;
+  // Shared with the subscription callback by value, so it outlives any callback still running after the test body
+  struct PositionsState
+  {
+    std::mutex mutex;
+    std::vector<double> latest;
+  };
+  const auto positions = std::make_shared<PositionsState>();
   auto positions_subscriber = servo_test_node_->create_subscription<sensor_msgs::msg::JointState>(
       "/joint_states", rclcpp::SystemDefaultsQoS(),
-      [&positions_mutex, &latest_positions](const sensor_msgs::msg::JointState::ConstSharedPtr& msg) {
-        const std::lock_guard<std::mutex> lock(positions_mutex);
-        latest_positions = msg->position;
+      [positions](const sensor_msgs::msg::JointState::ConstSharedPtr& msg) {
+        const std::lock_guard<std::mutex> lock(positions->mutex);
+        positions->latest = msg->position;
       });
-  const auto get_positions = [&positions_mutex, &latest_positions]() {
-    const std::lock_guard<std::mutex> lock(positions_mutex);
-    return latest_positions;
+  const auto get_positions = [positions]() {
+    const std::lock_guard<std::mutex> lock(positions->mutex);
+    return positions->latest;
   };
   const auto max_displacement = [](const std::vector<double>& a, const std::vector<double>& b) {
     double max_delta = 0.0;

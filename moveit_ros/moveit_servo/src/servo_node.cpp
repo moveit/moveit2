@@ -236,25 +236,34 @@ void ServoNode::switchCommandType(const std::shared_ptr<moveit_msgs::srv::ServoC
 
 void ServoNode::jointJogCallback(const control_msgs::msg::JointJog::ConstSharedPtr& msg)
 {
+  const rclcpp::Time receipt_time = node_->now();
+  warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
+  // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
+  const std::lock_guard<std::mutex> lock_guard(lock_);
   latest_joint_jog_ = *msg;
-  latest_joint_jog_receipt_time_ = node_->now();
-  warnIfStampAhead(node_, msg->header.stamp, latest_joint_jog_receipt_time_, servo_params_.incoming_command_timeout);
+  latest_joint_jog_receipt_time_ = receipt_time;
   new_joint_jog_msg_ = true;
 }
 
 void ServoNode::twistCallback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr& msg)
 {
+  const rclcpp::Time receipt_time = node_->now();
+  warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
+  // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
+  const std::lock_guard<std::mutex> lock_guard(lock_);
   latest_twist_ = *msg;
-  latest_twist_receipt_time_ = node_->now();
-  warnIfStampAhead(node_, msg->header.stamp, latest_twist_receipt_time_, servo_params_.incoming_command_timeout);
+  latest_twist_receipt_time_ = receipt_time;
   new_twist_msg_ = true;
 }
 
 void ServoNode::poseCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr& msg)
 {
+  const rclcpp::Time receipt_time = node_->now();
+  warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
+  // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
+  const std::lock_guard<std::mutex> lock_guard(lock_);
   latest_pose_ = *msg;
-  latest_pose_receipt_time_ = node_->now();
-  warnIfStampAhead(node_, msg->header.stamp, latest_pose_receipt_time_, servo_params_.incoming_command_timeout);
+  latest_pose_receipt_time_ = receipt_time;
   new_pose_msg_ = true;
 }
 
