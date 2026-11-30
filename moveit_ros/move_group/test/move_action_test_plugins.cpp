@@ -35,7 +35,7 @@
 #include "move_action_test_plugins.hpp"
 
 #include <chrono>
-#include <thread>
+#include <condition_variable>
 
 #include <class_loader/class_loader.hpp>
 #include <moveit/planning_interface/planning_interface.hpp>
@@ -162,57 +162,74 @@ public:
   bool sendTrajectory(const moveit_msgs::msg::RobotTrajectory& trajectory) override
   {
     auto& ctrl = getMockControllerControl();
-    ctrl.dispatch_count.fetch_add(1);
-    {
-      std::lock_guard<std::mutex> lock(ctrl.mutex);
-      ctrl.last_trajectory = trajectory;
-    }
-
     const ExecutionBehavior behavior = ctrl.popOrDefault();
     {
       std::lock_guard<std::mutex> lock(handle_mutex_);
-      canceled_.store(false);
-      delay_ms_.store(behavior.delay_ms);
-      last_status_.store(behavior.status);
+      canceled_ = false;
+      wait_for_cancel_ = behavior.wait_for_cancel;
+      last_status_ = behavior.status;
     }
-
-    if (behavior.on_send)
     {
-      behavior.on_send();
+      std::lock_guard<std::mutex> lock(ctrl.mutex);
+      ctrl.last_trajectory = trajectory;
+      ctrl.dispatch_count.fetch_add(1);
     }
     return true;
   }
 
   bool cancelExecution() override
   {
+    {
+      std::lock_guard<std::mutex> lock(handle_mutex_);
+      canceled_ = true;
+      last_status_ = moveit_controller_manager::ExecutionStatus::PREEMPTED;
+    }
     getMockControllerControl().cancel_count.fetch_add(1);
-    canceled_.store(true);
-    last_status_.store(moveit_controller_manager::ExecutionStatus::PREEMPTED);
+    execution_cv_.notify_all();
     return true;
   }
 
   bool waitForExecution(const rclcpp::Duration& /*timeout*/) override
   {
-    const int total_ms = delay_ms_.load();
-    for (int elapsed = 0; elapsed < total_ms && !canceled_.load(); elapsed += 10)
+    auto& ctrl = getMockControllerControl();
+    bool completed = true;
     {
-      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      std::unique_lock<std::mutex> lock(handle_mutex_);
+      {
+        std::lock_guard<std::mutex> control_lock(ctrl.mutex);
+        ctrl.execution_active = true;
+      }
+      ctrl.execution_cv.notify_all();
+      // Test-owned bound: a missing cancellation must fail, never hang.
+      if (wait_for_cancel_ && !execution_cv_.wait_for(lock, std::chrono::seconds(5), [this] { return canceled_; }))
+      {
+        last_status_ = moveit_controller_manager::ExecutionStatus::ABORTED;
+        ctrl.execution_timeout_count.fetch_add(1);
+        completed = false;
+      }
+      if (canceled_)
+        ctrl.cancel_observed_count.fetch_add(1);
     }
-    return true;
+    {
+      std::lock_guard<std::mutex> lock(ctrl.mutex);
+      ctrl.execution_active = false;
+    }
+    ctrl.execution_cv.notify_all();
+    return completed;
   }
 
   moveit_controller_manager::ExecutionStatus getLastExecutionStatus() override
   {
-    return last_status_.load();
+    std::lock_guard<std::mutex> lock(handle_mutex_);
+    return last_status_;
   }
 
 private:
   std::mutex handle_mutex_;
-  std::atomic<bool> canceled_{ false };
-  std::atomic<int> delay_ms_{ 0 };
-  std::atomic<moveit_controller_manager::ExecutionStatus> last_status_{
-    moveit_controller_manager::ExecutionStatus::SUCCEEDED
-  };
+  std::condition_variable execution_cv_;
+  bool canceled_ = false;
+  bool wait_for_cancel_ = false;
+  moveit_controller_manager::ExecutionStatus last_status_ = moveit_controller_manager::ExecutionStatus::SUCCEEDED;
 };
 
 class MockControllerManager : public moveit_controller_manager::MoveItControllerManager

@@ -15,6 +15,39 @@ from run_move_action_test import isolated_environment, run
 
 
 class TestLauncher(unittest.TestCase):
+    def assertProcessTerminated(self, pid, timeout=5):
+        self.assertGreater(pid, 1)
+        status = Path(f"/proc/{pid}/stat")
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                # comm is parenthesized and may itself contain spaces.
+                state = status.read_text().rsplit(")", 1)[1].split()[0]
+            except FileNotFoundError:
+                return
+            if state == "Z":
+                # A killed orphan may await reaping by the container's init.
+                return
+            if time.monotonic() >= deadline:
+                self.fail(f"Process {pid} did not terminate; last state: {state}")
+            time.sleep(0.01)
+
+    def test_termination_waits_for_zombie(self):
+        with patch.object(
+            Path, "read_text", side_effect=["123 (worker) R 1", "123 (worker) Z 1"]
+        ) as read, patch("time.sleep"):
+            self.assertProcessTerminated(123)
+            self.assertEqual(read.call_count, 2)
+
+    def test_termination_handles_disappearance_during_read(self):
+        with patch.object(Path, "read_text", side_effect=FileNotFoundError):
+            self.assertProcessTerminated(123)
+
+    def test_termination_rejects_running_process(self):
+        with patch.object(Path, "read_text", return_value="123 (worker) R 1"):
+            with self.assertRaisesRegex(AssertionError, "did not terminate"):
+                self.assertProcessTerminated(123, timeout=0)
+
     def test_success(self):
         self.assertEqual(run([sys.executable, "-c", "pass"], 5), 0)
 
@@ -38,7 +71,8 @@ class TestLauncher(unittest.TestCase):
             pid_file = Path(directory) / "worker.pid"
             command = (
                 "import os, pathlib, sys, time; "
-                "pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(30)"
+                "p = pathlib.Path(sys.argv[1]); tmp = p.with_suffix('.tmp'); "
+                "tmp.write_text(str(os.getpid())); os.replace(tmp, p); time.sleep(30)"
             )
             runner = Path(__file__).with_name("run_move_action_test.py")
             process = subprocess.Popen(
@@ -61,33 +95,37 @@ class TestLauncher(unittest.TestCase):
                 while not pid_file.exists() and time.monotonic() < deadline:
                     time.sleep(0.01)
                 self.assertTrue(pid_file.exists())
+                worker_pid = int(pid_file.read_text())
+                self.assertGreater(worker_pid, 1)
                 process.send_signal(signal.SIGTERM)
                 output, error = process.communicate(timeout=5)
-                self.assertNotEqual(process.returncode, 0)
+                self.assertNotEqual(process.returncode, 0, output)
                 self.assertIn("SIGTERM", error)
-                self.assertFalse(Path(f"/proc/{pid_file.read_text()}").exists(), output)
+                self.assertProcessTerminated(worker_pid)
             finally:
                 if process.poll() is None:
-                    process.kill()
-                    process.wait()
+                    process.terminate()
+                    try:
+                        process.communicate(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.communicate()
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Checks Linux process state")
     def test_timeout_kills_process_group(self):
         with tempfile.TemporaryDirectory() as directory:
             pid_file = Path(directory) / "descendant.pid"
             command = (
-                "import pathlib, subprocess, sys; "
+                "import os, pathlib, subprocess, sys; "
                 "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
-                "pathlib.Path(sys.argv[1]).write_text(str(p.pid)); p.wait()"
+                "dest = pathlib.Path(sys.argv[1]); tmp = dest.with_suffix('.tmp'); "
+                "tmp.write_text(str(p.pid)); os.replace(tmp, dest); p.wait()"
             )
             self.assertEqual(
                 run([sys.executable, "-c", command, str(pid_file)], 1), 124
             )
             descendant = int(pid_file.read_text())
-            status = Path(f"/proc/{descendant}/stat")
-            if status.exists():
-                # A killed orphan may await reaping by the container's init.
-                self.assertEqual(status.read_text().split()[2], "Z")
+            self.assertProcessTerminated(descendant)
 
 
 if __name__ == "__main__":

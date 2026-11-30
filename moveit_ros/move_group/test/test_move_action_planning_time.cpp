@@ -226,7 +226,7 @@ public:
     return waitForResultBounded(goal_handle);
   }
 
-  void publishBlockingBoxAtHalfRad()
+  bool publishBlockingBoxAndWait()
   {
     moveit_msgs::msg::CollisionObject box;
     box.id = "blocking_box";
@@ -247,6 +247,22 @@ public:
     scene.is_diff = true;
     scene.world.collision_objects.push_back(box);
     planning_scene_pub_->publish(scene);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (std::chrono::steady_clock::now() < deadline)
+    {
+      {
+        planning_scene_monitor::LockedPlanningSceneRO lscene(moveit_cpp_->getPlanningSceneMonitorNonConst());
+        if (lscene->getWorld()->hasObject(box.id))
+        {
+          moveit::core::RobotState blocked_state(lscene->getCurrentState());
+          blocked_state.setVariablePosition("joint1", 0.5);
+          blocked_state.update();
+          return lscene->isStateColliding(blocked_state, "arm");
+        }
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
   }
 
   rclcpp::Node::SharedPtr server_node_;
@@ -347,7 +363,7 @@ TEST(MoveActionPlanningTimeTest, ExecutionFailureReportsControlFailedAndPlanning
   auto& planner = move_group_test::getMockPlannerControl();
   auto& controller = move_group_test::getMockControllerControl();
   planner.push({ true, moveit_msgs::msg::MoveItErrorCodes::SUCCESS, 0.180 });
-  controller.push({ moveit_controller_manager::ExecutionStatus::ABORTED, 0, nullptr });
+  controller.push({ moveit_controller_manager::ExecutionStatus::ABORTED, false });
 
   const auto wrapped = h.sendAndWait(h.makeGoal(0.5, /*plan_only=*/false));
   ASSERT_TRUE(wrapped.has_value());
@@ -383,18 +399,26 @@ TEST(MoveActionPlanningTimeTest, SuccessfulFirstPlanInvalidatedThenFailedReplanE
   auto& controller = move_group_test::getMockControllerControl();
   planner.push({ true, moveit_msgs::msg::MoveItErrorCodes::SUCCESS, 0.111 });
   planner.push({ false, moveit_msgs::msg::MoveItErrorCodes::PLANNING_FAILED, 0.222 });
-  controller.push(
-      { moveit_controller_manager::ExecutionStatus::SUCCEEDED, 300, [&h]() { h.publishBlockingBoxAtHalfRad(); } });
+  controller.push({ moveit_controller_manager::ExecutionStatus::SUCCEEDED, true });
 
-  const auto wrapped = h.sendAndWait(
+  auto goal_handle = h.sendGoalBounded(
       h.makeGoal(0.5, /*plan_only=*/false, /*replan=*/true, /*replan_attempts=*/2, /*replan_delay=*/0.25));
+  ASSERT_NE(goal_handle, nullptr);
+  ASSERT_TRUE(controller.waitForExecutionStart(std::chrono::seconds(5)));
+  const auto result_future = h.client_->async_get_result(goal_handle);
+  ASSERT_EQ(result_future.wait_for(std::chrono::seconds(0)), std::future_status::timeout);
+  ASSERT_TRUE(h.publishBlockingBoxAndWait());
+
+  const auto wrapped = h.waitForResultBounded(goal_handle);
   ASSERT_TRUE(wrapped.has_value());
   ASSERT_EQ(wrapped->code, rclcpp_action::ResultCode::ABORTED);
   EXPECT_EQ(wrapped->result->error_code.val, moveit_msgs::msg::MoveItErrorCodes::PLANNING_FAILED);
-  // Sum of planner durations (0.111 + 0.222), excluding 300ms execution and 250ms replan_delay.
+  // Sum of planner durations, excluding gated execution and the 250ms replan_delay.
   EXPECT_NEAR(wrapped->result->planning_time, 0.333, 1e-9);
   EXPECT_EQ(planner.call_count.load(), 2);
   EXPECT_EQ(controller.dispatch_count.load(), 1);
+  EXPECT_GE(controller.cancel_observed_count.load(), 1);
+  EXPECT_EQ(controller.execution_timeout_count.load(), 0);
 }
 
 TEST(MoveActionPlanningTimeTest, CancellationDuringExecutionReportsCanceledAndPlanningTime)
@@ -403,26 +427,30 @@ TEST(MoveActionPlanningTimeTest, CancellationDuringExecutionReportsCanceledAndPl
   auto& planner = move_group_test::getMockPlannerControl();
   auto& controller = move_group_test::getMockControllerControl();
   planner.push({ true, moveit_msgs::msg::MoveItErrorCodes::SUCCESS, 0.150 });
-  controller.push({ moveit_controller_manager::ExecutionStatus::SUCCEEDED, 500, nullptr });
+  controller.push({ moveit_controller_manager::ExecutionStatus::SUCCEEDED, true });
 
   auto goal_handle = h.sendGoalBounded(h.makeGoal(0.5, /*plan_only=*/false));
   ASSERT_NE(goal_handle, nullptr);
 
-  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-  while (controller.dispatch_count.load() == 0 && std::chrono::steady_clock::now() < deadline)
-  {
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  }
+  ASSERT_TRUE(controller.waitForExecutionStart(std::chrono::seconds(5)));
   ASSERT_EQ(controller.dispatch_count.load(), 1);
+  const auto result_future = h.client_->async_get_result(goal_handle);
+  ASSERT_EQ(result_future.wait_for(std::chrono::seconds(0)), std::future_status::timeout);
 
   auto cancel_future = h.client_->async_cancel_goal(goal_handle);
   ASSERT_EQ(cancel_future.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+  const auto cancel_response = cancel_future.get();
+  ASSERT_NE(cancel_response, nullptr);
+  ASSERT_EQ(cancel_response->goals_canceling.size(), 1u);
+  EXPECT_EQ(cancel_response->goals_canceling.front().goal_id.uuid, goal_handle->get_goal_id());
 
   const auto wrapped = h.waitForResultBounded(goal_handle);
   ASSERT_TRUE(wrapped.has_value());
   EXPECT_EQ(wrapped->code, rclcpp_action::ResultCode::CANCELED);
   EXPECT_EQ(wrapped->result->error_code.val, moveit_msgs::msg::MoveItErrorCodes::PREEMPTED);
   EXPECT_GE(controller.cancel_count.load(), 1);
+  EXPECT_GE(controller.cancel_observed_count.load(), 1);
+  EXPECT_EQ(controller.execution_timeout_count.load(), 0);
   EXPECT_DOUBLE_EQ(wrapped->result->planning_time, 0.150);
 }
 

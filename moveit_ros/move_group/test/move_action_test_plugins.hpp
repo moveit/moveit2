@@ -36,8 +36,9 @@
 
 #include <atomic>
 #include <cstdint>
+#include <chrono>
+#include <condition_variable>
 #include <deque>
-#include <functional>
 #include <mutex>
 
 #include <moveit/controller_manager/controller_manager.hpp>
@@ -87,8 +88,7 @@ struct MockPlannerControl
 struct ExecutionBehavior
 {
   moveit_controller_manager::ExecutionStatus status = moveit_controller_manager::ExecutionStatus::SUCCEEDED;
-  int delay_ms = 0;
-  std::function<void()> on_send;
+  bool wait_for_cancel = false;
 };
 
 struct MockControllerControl
@@ -97,6 +97,16 @@ struct MockControllerControl
   std::deque<ExecutionBehavior> queue;
   std::atomic<int> dispatch_count{ 0 };
   std::atomic<int> cancel_count{ 0 };
+  std::atomic<int> cancel_observed_count{ 0 };
+  std::atomic<int> execution_timeout_count{ 0 };
+  std::condition_variable execution_cv;
+  bool execution_active = false;
+
+  bool waitForExecutionStart(std::chrono::milliseconds timeout)
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    return execution_cv.wait_for(lock, timeout, [this] { return execution_active; });
+  }
   moveit_msgs::msg::RobotTrajectory last_trajectory;
 
   void reset()
@@ -105,6 +115,9 @@ struct MockControllerControl
     queue.clear();
     dispatch_count.store(0);
     cancel_count.store(0);
+    cancel_observed_count.store(0);
+    execution_timeout_count.store(0);
+    execution_active = false;
     last_trajectory = moveit_msgs::msg::RobotTrajectory();
   }
 
