@@ -21,16 +21,15 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>pkg-config</buildtool_depend>
-  <depend>moveit_common</depend>
 
   <build_depend>class_loader</build_depend>
   <build_depend>eigen</build_depend>
-  <build_depend condition="$ROS_DISTRO == humble or $ROS_DISTRO == jazzy or $ROS_DISTRO == kilted">qtbase5-dev</build_depend>
   <build_depend condition="$ROS_DISTRO == humble or $ROS_DISTRO == jazzy or $ROS_DISTRO == kilted">libqt5-opengl-dev</build_depend>
-  <build_depend condition="$ROS_DISTRO != humble and $ROS_DISTRO != jazzy and $ROS_DISTRO != kilted">qt6-base-dev</build_depend>
+  <build_depend>qt-base-dev</build_depend>
 
   <depend>geometric_shapes</depend>
   <depend>interactive_markers</depend>
+  <depend>moveit_common</depend>
   <depend>moveit_ros_robot_interaction</depend>
   <!-- TODO(JafarAbdi): uncomment after porting moveit_ros_perception -->
   <!--depend>moveit_ros_perception</depend-->
