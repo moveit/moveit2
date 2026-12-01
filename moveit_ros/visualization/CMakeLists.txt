@@ -24,12 +24,9 @@ find_package(moveit_ros_robot_interaction REQUIRED)
 find_package(moveit_ros_warehouse REQUIRED)
 find_package(object_recognition_msgs REQUIRED)
 find_package(pluginlib REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(rclcpp_action REQUIRED)
-find_package(rclpy REQUIRED)
 find_package(rviz2 REQUIRED)
-find_package(tf2_eigen REQUIRED)
-find_package(Eigen3 REQUIRED)
+
+
 
 # rviz switched to Qt6 in 15.1.14: https://github.com/ros2/rviz/pull/1635
 # (merged 2025-12-08, first released in the 15.1.14 tag on 2025-12-17 -- 15.1.0
@@ -70,29 +67,6 @@ set(THIS_PACKAGE_LIBRARIES
     moveit_trajectory_rviz_plugin
     moveit_trajectory_rviz_plugin_core)
 
-set(THIS_PACKAGE_INCLUDE_DEPENDS
-    class_loader
-    geometric_shapes
-    interactive_markers
-    moveit_ros_planning
-    moveit_ros_planning_interface
-    moveit_msgs
-    moveit_core
-    moveit_ros_warehouse
-    octomap_msgs
-    moveit_ros_robot_interaction
-    object_recognition_msgs
-    pluginlib
-    rclcpp
-    rclcpp_action
-    rclpy
-    rviz2
-    tf2_eigen
-    Eigen3
-    rviz_ogre_vendor
-    rviz_common
-    rviz_default_plugins)
-
 include_directories(
   rviz_plugin_render_tools/include robot_state_rviz_plugin/include
   planning_scene_rviz_plugin/include motion_planning_rviz_plugin/include
@@ -132,7 +106,7 @@ install(
   DESTINATION include/moveit_ros_visualization)
 
 ament_export_targets(moveit_ros_visualizationTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(rviz_default_plugins moveit_ros_planning_interface moveit_ros_robot_interaction)
 
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)
 

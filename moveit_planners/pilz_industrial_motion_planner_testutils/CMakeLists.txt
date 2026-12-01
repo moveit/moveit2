@@ -10,7 +10,6 @@ find_package(rclcpp REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(moveit_msgs REQUIRED)
 find_package(tf2_eigen REQUIRED)
-find_package(eigen3_cmake_module REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(Boost CONFIG REQUIRED COMPONENTS)
 
@@ -36,7 +35,8 @@ target_link_libraries(
   rclcpp::rclcpp
   moveit_core::moveit_core
   ${moveit_msgs_TARGETS}
-  tf2_eigen::tf2_eigen)
+  tf2_eigen::tf2_eigen
+  )
 
 # ##############################################################################
 # Install ##
@@ -54,8 +54,7 @@ install(
 install(DIRECTORY include/
         DESTINATION include/pilz_industrial_motion_planner_testutils)
 
-ament_export_targets(pilz_industrial_motion_planner_testutilsTargets
-                     HAS_LIBRARY_TARGET)
+ament_export_targets(pilz_industrial_motion_planner_testutilsTargets  HAS_LIBRARY_TARGET)
 ament_export_dependencies(rclcpp moveit_core moveit_msgs tf2_eigen)
 
 ament_package()

@@ -37,14 +37,15 @@ endif()
 target_link_libraries(
   moveit_ros_benchmarks
   rclcpp::rclcpp
-  Boost::headers
-  Boost::date_time
-  tf2_eigen::tf2_eigen
-  moveit_core::moveit_core
+  #Boost::headers
+  #Boost::date_time
+  #tf2_eigen::tf2_eigen
+  #moveit_core::moveit_core
   moveit_ros_planning::moveit_ros_planning
   moveit_ros_warehouse::moveit_ros_warehouse
-  pluginlib::pluginlib
-  ${EXTRA_LIB})
+  #pluginlib::pluginlib
+  #${EXTRA_LIB}
+  )
 
 add_executable(moveit_run_benchmark src/RunBenchmark.cpp)
 target_link_libraries(moveit_run_benchmark moveit_ros_benchmarks)
@@ -59,7 +60,7 @@ install(
   DESTINATION include/moveit_ros_benchmarks)
 
 ament_export_targets(moveit_ros_benchmarksTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+#ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 install(TARGETS moveit_run_benchmark DESTINATION lib/moveit_ros_benchmarks)
 

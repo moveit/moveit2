@@ -3,7 +3,7 @@ find_package(ament_cmake_gmock REQUIRED)
 find_package(ros_testing REQUIRED)
 find_package(moveit_resources_prbt_support REQUIRED)
 find_package(moveit_resources_prbt_moveit_config REQUIRED)
-find_package(Boost CONFIG REQUIRED thread)
+find_package(tf2_eigen_kdl REQUIRED)
 
 find_package(${PROJECT_NAME}_testutils REQUIRED)
 
@@ -14,24 +14,9 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 add_library(${PROJECT_NAME}_test_utils test_utils.cpp)
 target_link_libraries(
   ${PROJECT_NAME}_test_utils
-  joint_limits_common
-  trajectory_generation_common
-  Eigen3::Eigen
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_move_group::moveit_ros_move_group
+  pilz_industrial_motion_planner
   moveit_ros_planning::moveit_ros_planning
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  tf2::tf2
-  tf2_eigen::tf2_eigen
-  tf2_eigen_kdl::tf2_eigen_kdl
-  tf2_geometry_msgs::tf2_geometry_msgs
-  tf2_kdl::tf2_kdl
-  tf2_ros::tf2_ros
-  ${orocos_kdl_LIBRARIES}
-  Boost::headers)
+  )
 
 # Install to lib/ (on AMENT_PREFIX_PATH → LD_LIBRARY_PATH) so the installed
 # unit-test binaries resolve it on Resolute, where they otherwise fail at load
