@@ -41,8 +41,19 @@
 #include <moveit_msgs/srv/get_planning_scene.hpp>
 #include <moveit/utils/logger.hpp>
 
+#include <rclcpp/qos.hpp>
+
+// TODO: Remove conditional includes when released to all active distros.
+#if __has_include(<tf2/exceptions.hpp>)
+#include <tf2/exceptions.hpp>
+#else
 #include <tf2/exceptions.h>
+#endif
+#if __has_include(<tf2/LinearMath/Transform.hpp>)
+#include <tf2/LinearMath/Transform.hpp>
+#else
 #include <tf2/LinearMath/Transform.h>
+#endif
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
@@ -143,6 +154,19 @@ PlanningSceneMonitor::~PlanningSceneMonitor()
   rm_loader_.reset();
 }
 
+planning_scene::PlanningScenePtr PlanningSceneMonitor::copyPlanningScene(const moveit_msgs::msg::PlanningScene& diff)
+{
+  // We cannot use LockedPlanningSceneRO for RAII because it requires a PSMPtr
+  // Instead assume clone will not throw
+  lockSceneRead();
+  auto scene = planning_scene::PlanningScene::clone(getPlanningScene());
+  unlockSceneRead();
+
+  if (!moveit::core::isEmpty(diff))
+    scene->setPlanningSceneDiffMsg(diff);
+  return scene;
+}
+
 void PlanningSceneMonitor::initialize(const planning_scene::PlanningScenePtr& scene)
 {
   if (monitor_name_.empty())
@@ -214,7 +238,7 @@ void PlanningSceneMonitor::initialize(const planning_scene::PlanningScenePtr& sc
 
   shape_transform_cache_lookup_wait_time_ = rclcpp::Duration::from_seconds(temp_wait_time);
 
-  state_update_pending_ = false;
+  state_update_pending_.store(false);
   // Period for 0.1 sec
   using std::chrono::nanoseconds;
   state_update_timer_ = pnode_->create_wall_timer(dt_state_update_, [this]() { return stateUpdateTimerCallback(); });
@@ -458,7 +482,7 @@ void PlanningSceneMonitor::scenePublishingThread()
     moveit_msgs::msg::PlanningScene msg;
     bool publish_msg = false;
     bool is_full = false;
-    rclcpp::Rate rate(publish_planning_scene_frequency_);
+    rclcpp::WallRate rate(publish_planning_scene_frequency_);
     {
       std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_);
       while (new_scene_update_ == UPDATE_NONE && publish_planning_scene_)
@@ -522,6 +546,9 @@ void PlanningSceneMonitor::scenePublishingThread()
       planning_scene_publisher_->publish(msg);
       if (is_full)
         RCLCPP_DEBUG(logger_, "Published full planning scene: '%s'", msg.name.c_str());
+      // finish thread on rclcpp shutdown (otherwise rate.sleep() will crash)
+      if (!rclcpp::ok())
+        break;
       rate.sleep();
     }
   } while (publish_planning_scene_);
@@ -678,7 +705,9 @@ void PlanningSceneMonitor::updatePublishSettings(bool publish_geom_updates, bool
     startPublishingPlanningScene(event);
   }
   else
+  {
     stopPublishingPlanningScene();
+  }
 }
 
 void PlanningSceneMonitor::newPlanningSceneCallback(const moveit_msgs::msg::PlanningScene::ConstSharedPtr& scene)
@@ -731,6 +760,9 @@ bool PlanningSceneMonitor::newPlanningSceneMessage(const moveit_msgs::msg::Plann
 
     if (!scene.is_diff && parent_scene_)
     {
+      // If there is no new robot_state, transfer RobotState from current scene to parent scene
+      if (scene.robot_state.is_diff)
+        parent_scene_->setCurrentState(scene_->getCurrentState());
       // clear maintained (diff) scene_ and set the full new scene in parent_scene_ instead
       scene_->clearDiffs();
       result = parent_scene_->setPlanningSceneMsg(scene);
@@ -1098,12 +1130,8 @@ bool PlanningSceneMonitor::waitForCurrentRobotState(const rclcpp::Time& t, doubl
        If waitForCurrentState failed, we didn't get any new state updates within wait_time. */
     if (success)
     {
-      std::unique_lock<std::mutex> lock(state_pending_mutex_);
-      if (state_update_pending_)  // enforce state update
+      if (state_update_pending_.load())  // perform state update
       {
-        state_update_pending_ = false;
-        last_robot_state_update_wall_time_ = std::chrono::system_clock::now();
-        lock.unlock();
         updateSceneWithCurrentState();
       }
       return true;
@@ -1177,7 +1205,7 @@ void PlanningSceneMonitor::startSceneMonitor(const std::string& scene_topic)
   if (!scene_topic.empty())
   {
     planning_scene_subscriber_ = pnode_->create_subscription<moveit_msgs::msg::PlanningScene>(
-        scene_topic, rclcpp::SystemDefaultsQoS(), [this](const moveit_msgs::msg::PlanningScene::ConstSharedPtr& scene) {
+        scene_topic, rclcpp::ServicesQoS(), [this](const moveit_msgs::msg::PlanningScene::ConstSharedPtr& scene) {
           return newPlanningSceneCallback(scene);
         });
     RCLCPP_INFO(logger_, "Listening to '%s'", planning_scene_subscriber_->get_topic_name());
@@ -1274,7 +1302,7 @@ void PlanningSceneMonitor::startWorldGeometryMonitor(const std::string& collisio
   if (!collision_objects_topic.empty())
   {
     collision_object_subscriber_ = pnode_->create_subscription<moveit_msgs::msg::CollisionObject>(
-        collision_objects_topic, rclcpp::SystemDefaultsQoS(),
+        collision_objects_topic, rclcpp::ServicesQoS(),
         [this](const moveit_msgs::msg::CollisionObject::ConstSharedPtr& obj) { processCollisionObjectMsg(obj); });
     RCLCPP_INFO(logger_, "Listening to '%s'", collision_objects_topic.c_str());
   }
@@ -1282,7 +1310,7 @@ void PlanningSceneMonitor::startWorldGeometryMonitor(const std::string& collisio
   if (!planning_scene_world_topic.empty())
   {
     planning_scene_world_subscriber_ = pnode_->create_subscription<moveit_msgs::msg::PlanningSceneWorld>(
-        planning_scene_world_topic, rclcpp::SystemDefaultsQoS(),
+        planning_scene_world_topic, rclcpp::ServicesQoS(),
         [this](const moveit_msgs::msg::PlanningSceneWorld::ConstSharedPtr& world) {
           return newPlanningSceneWorldCallback(world);
         });
@@ -1342,7 +1370,7 @@ void PlanningSceneMonitor::startStateMonitor(const std::string& joint_states_top
     current_state_monitor_->startStateMonitor(joint_states_topic);
 
     {
-      std::unique_lock<std::mutex> lock(state_pending_mutex_);
+      std::unique_lock<std::mutex> lock(state_update_mutex_);
       if (dt_state_update_.count() > 0)
       {
         // ROS original: state_update_timer_.start();
@@ -1356,7 +1384,7 @@ void PlanningSceneMonitor::startStateMonitor(const std::string& joint_states_top
     {
       // using regular message filter as there's no header
       attached_collision_object_subscriber_ = pnode_->create_subscription<moveit_msgs::msg::AttachedCollisionObject>(
-          attached_objects_topic, rclcpp::SystemDefaultsQoS(),
+          attached_objects_topic, rclcpp::ServicesQoS(),
           [this](const moveit_msgs::msg::AttachedCollisionObject::ConstSharedPtr& obj) {
             processAttachedCollisionObjectMsg(obj);
           });
@@ -1365,7 +1393,9 @@ void PlanningSceneMonitor::startStateMonitor(const std::string& joint_states_top
     }
   }
   else
+  {
     RCLCPP_ERROR(logger_, "Cannot monitor robot state because planning scene is not configured");
+  }
 }
 
 void PlanningSceneMonitor::stopStateMonitor()
@@ -1375,69 +1405,29 @@ void PlanningSceneMonitor::stopStateMonitor()
   if (attached_collision_object_subscriber_)
     attached_collision_object_subscriber_.reset();
 
-  // stop must be called with state_pending_mutex_ unlocked to avoid deadlock
   if (state_update_timer_)
     state_update_timer_->cancel();
-  {
-    std::unique_lock<std::mutex> lock(state_pending_mutex_);
-    state_update_pending_ = false;
-  }
+  state_update_pending_.store(false);
 }
 
 void PlanningSceneMonitor::onStateUpdate(const sensor_msgs::msg::JointState::ConstSharedPtr& /*joint_state */)
 {
-  const std::chrono::system_clock::time_point& n = std::chrono::system_clock::now();
-  std::chrono::duration<double> dt = n - last_robot_state_update_wall_time_;
+  state_update_pending_.store(true);
 
-  bool update = false;
-  {
-    std::unique_lock<std::mutex> lock(state_pending_mutex_);
-
-    if (dt.count() < dt_state_update_.count())
-    {
-      state_update_pending_ = true;
-    }
-    else
-    {
-      state_update_pending_ = false;
-      last_robot_state_update_wall_time_ = n;
-      update = true;
-    }
-  }
-  // run the state update with state_pending_mutex_ unlocked
-  if (update)
-    updateSceneWithCurrentState();
+  // Read access to last_robot_state_update_wall_time_ and dt_state_update_ is unprotected here
+  // as reading invalid values is not critical (just postpones the next state update)
+  // only update every dt_state_update_ seconds
+  if (std::chrono::system_clock::now() - last_robot_state_update_wall_time_ >= dt_state_update_)
+    updateSceneWithCurrentState(true);
 }
 
 void PlanningSceneMonitor::stateUpdateTimerCallback()
 {
-  if (state_update_pending_)
-  {
-    bool update = false;
-
-    std::chrono::system_clock::time_point n = std::chrono::system_clock::now();
-    std::chrono::duration<double> dt = n - last_robot_state_update_wall_time_;
-
-    {
-      // lock for access to dt_state_update_ and state_update_pending_
-      std::unique_lock<std::mutex> lock(state_pending_mutex_);
-      if (state_update_pending_ && dt.count() >= dt_state_update_.count())
-      {
-        state_update_pending_ = false;
-        last_robot_state_update_wall_time_ = std::chrono::system_clock::now();
-        auto sec = std::chrono::duration<double>(last_robot_state_update_wall_time_.time_since_epoch()).count();
-        update = true;
-        RCLCPP_DEBUG(logger_, "performPendingStateUpdate: %f", fmod(sec, 10));
-      }
-    }
-
-    // run the state update with state_pending_mutex_ unlocked
-    if (update)
-    {
-      updateSceneWithCurrentState();
-      RCLCPP_DEBUG(logger_, "performPendingStateUpdate done");
-    }
-  }
+  // Read access to last_robot_state_update_wall_time_ and dt_state_update_ is unprotected here
+  // as reading invalid values is not critical (just postpones the next state update)
+  if (state_update_pending_.load() &&
+      std::chrono::system_clock::now() - last_robot_state_update_wall_time_ >= dt_state_update_)
+    updateSceneWithCurrentState(true);
 }
 
 void PlanningSceneMonitor::octomapUpdateCallback()
@@ -1469,7 +1459,7 @@ void PlanningSceneMonitor::setStateUpdateFrequency(double hz)
   bool update = false;
   if (hz > std::numeric_limits<double>::epsilon())
   {
-    std::unique_lock<std::mutex> lock(state_pending_mutex_);
+    std::unique_lock<std::mutex> lock(state_update_mutex_);
     dt_state_update_ = std::chrono::duration<double>(1.0 / hz);
     // ROS original: state_update_timer_.start();
     // TODO: re-enable WallTimer start()
@@ -1477,14 +1467,14 @@ void PlanningSceneMonitor::setStateUpdateFrequency(double hz)
   }
   else
   {
-    // stop must be called with state_pending_mutex_ unlocked to avoid deadlock
+    // stop must be called with state_update_mutex_ unlocked to avoid deadlock
     // ROS original: state_update_timer_.stop();
     // TODO: re-enable WallTimer stop()
     if (state_update_timer_)
       state_update_timer_->cancel();
-    std::unique_lock<std::mutex> lock(state_pending_mutex_);
+    std::unique_lock<std::mutex> lock(state_update_mutex_);
     dt_state_update_ = std::chrono::duration<double>(0.0);
-    if (state_update_pending_)
+    if (state_update_pending_.load())
       update = true;
   }
   RCLCPP_INFO(logger_, "Updating internal planning scene state at most every %lf seconds", dt_state_update_.count());
@@ -1493,7 +1483,7 @@ void PlanningSceneMonitor::setStateUpdateFrequency(double hz)
     updateSceneWithCurrentState();
 }
 
-void PlanningSceneMonitor::updateSceneWithCurrentState()
+void PlanningSceneMonitor::updateSceneWithCurrentState(bool skip_update_if_locked)
 {
   rclcpp::Time time = node_->now();
   rclcpp::Clock steady_clock = rclcpp::Clock(RCL_STEADY_TIME);
@@ -1512,12 +1502,29 @@ void PlanningSceneMonitor::updateSceneWithCurrentState()
     }
 
     {
-      std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_);
+      std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_, std::defer_lock);
+      if (!skip_update_if_locked)
+      {
+        ulock.lock();
+      }
+      else if (!ulock.try_lock())
+      {
+        // Return if we can't lock scene_update_mutex, thus not blocking CurrentStateMonitor
+        return;
+      }
       last_update_time_ = last_robot_motion_time_ = current_state_monitor_->getCurrentStateTime();
       RCLCPP_DEBUG(logger_, "robot state update %f", fmod(last_robot_motion_time_.seconds(), 10.));
       current_state_monitor_->setToCurrentState(scene_->getCurrentStateNonConst());
       scene_->getCurrentStateNonConst().update();  // compute all transforms
     }
+
+    // Update state_update_mutex_ and last_robot_state_update_wall_time_
+    {
+      std::unique_lock<std::mutex> lock(state_update_mutex_);
+      last_robot_state_update_wall_time_ = std::chrono::system_clock::now();
+      state_update_pending_.store(false);
+    }
+
     triggerSceneUpdateEvent(UPDATE_STATE);
   }
   else

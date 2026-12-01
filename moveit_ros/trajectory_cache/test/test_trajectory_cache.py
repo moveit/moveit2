@@ -56,7 +56,7 @@ def robot_fixture(moveit_config):
         package="tf2_ros",
         executable="static_transform_publisher",
         output="log",
-        arguments=["0.0", "0.0", "0.0", "0.0", "0.0", "0.0", "world", "panda_link0"],
+        arguments=["--frame-id", "world", "--child-frame-id", "panda_link0"],
     )
 
     robot_state_publisher = Node(
@@ -88,8 +88,15 @@ def robot_fixture(moveit_config):
     ]:
         load_controllers += [
             ExecuteProcess(
-                cmd=["ros2 run controller_manager spawner {}".format(controller)],
-                shell=True,
+                cmd=[
+                    "ros2",
+                    "run",
+                    "controller_manager",
+                    "spawner",
+                    controller,
+                    "--param-file",
+                    ros2_controllers_path,
+                ],
                 output="log",
             )
         ]
@@ -139,7 +146,7 @@ def test_all_tests_pass(trajectory_cache_test_runner_node, launch_context):
         launch_context,
         trajectory_cache_test_runner_node,
         lambda x: x.count("[PASS]") == 169,  # All test cases passed.
-        timeout=30,
+        timeout=60,
     )
 
     # Check no occurrences of [FAIL] in output
@@ -147,7 +154,7 @@ def test_all_tests_pass(trajectory_cache_test_runner_node, launch_context):
         launch_context,
         trajectory_cache_test_runner_node,
         lambda x: "[FAIL]" in x,
-        timeout=10,
+        timeout=60,
     )
 
     yield

@@ -2,6 +2,62 @@
 Changelog for package moveit_servo
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.15.3 (2026-11-18)
+-------------------
+* Fix Servo pose joint limit halting (`#3841 <https://github.com/moveit/moveit2/issues/3841>`_)
+* Contributors: Vincent
+
+2.15.2 (2026-09-16)
+-------------------
+* Give the controller spawners a parameter file (`#3851 <https://github.com/moveit/moveit2/issues/3851>`_)
+* Contributors: Nathan Brooks
+
+2.15.1 (2026-08-29)
+-------------------
+
+2.15.0 (2026-08-12)
+-------------------
+* resolute: add explicit <cstdint> / <fstream> includes for GCC 15 (`#3754 <https://github.com/moveit/moveit2/issues/3754>`_)
+* moveit_servo: add explicit <rclcpp/executors.hpp> include in servo_ros_fixture (`#3787 <https://github.com/moveit/moveit2/issues/3787>`_)
+* De-flake servo and hybrid_planning launch fixtures (`#3809 <https://github.com/moveit/moveit2/issues/3809>`_)
+* Remove use of ament_target_dependencies: Take 2 (`#3726 <https://github.com/moveit/moveit2/issues/3726>`_)
+  ament_target_dependencies is replaced by exported CMake targets. Downstream
+  packages should link the namespaced targets (e.g. moveit_ros_planning::moveit_ros_planning).
+* Improve documentation for composeMultiArrayMessage to clarify usage (`#3543 <https://github.com/moveit/moveit2/issues/3543>`_)
+* Adjust moveit_servo clock to work with fake_hardware (`#3529 <https://github.com/moveit/moveit2/issues/3529>`_)
+* Fix severe warning from class loader in servo (`#3577 <https://github.com/moveit/moveit2/issues/3577>`_)
+* Fix deprecations in image_common and tf2_ros (`#3567 <https://github.com/moveit/moveit2/issues/3567>`_)
+* Contributors: Himanshu Ravindra Iwanati, Nathan Brooks, Zarnack, bijoua29
+
+2.14.1 (2025-09-09)
+-------------------
+
+2.14.0 (2025-06-13)
+-------------------
+* Remove gripper_controllers dependency (`#3474 <https://github.com/moveit/moveit2/issues/3474>`_)
+* Contributors: Felix Exner (fexner)
+
+2.13.2 (2025-04-16)
+-------------------
+
+2.13.1 (2025-04-15)
+-------------------
+* Minor typo fix in simulated Panda servo config (`#3444 <https://github.com/ros-planning/moveit2/issues/3444>`_)
+* Fix Servo JointJog Crash (`#3351 <https://github.com/ros-planning/moveit2/issues/3351>`_)
+* Contributors: Gautham Sam, Matthew Foran
+
+2.13.0 (2025-02-15)
+-------------------
+* Update current state even if servo is paused (`#3341 <https://github.com/ros-planning/moveit2/issues/3341>`_)
+* Update robot state if time since last command exceeds timeout (`#3251 <https://github.com/ros-planning/moveit2/issues/3251>`_)
+* Fix docstring for Servo smoothHalt function (`#3298 <https://github.com/ros-planning/moveit2/issues/3298>`_)
+* servo_keyboard_input: Add Windows support (`#3290 <https://github.com/ros-planning/moveit2/issues/3290>`_)
+* Servo Node - pause service: check if request is different than current state. (`#3265 <https://github.com/ros-planning/moveit2/issues/3265>`_)
+* Reduce mutex scope in Servo thread (`#3259 <https://github.com/ros-planning/moveit2/issues/3259>`_)
+* Update includes for generate_parameter_library 0.4.0 (`#3255 <https://github.com/ros-planning/moveit2/issues/3255>`_)
+* Address deprecations of StaticSingleThreadedExecutor and realtime_tools/thread_priority.hpp (`#3139 <https://github.com/ros-planning/moveit2/issues/3139>`_)
+* Contributors: Henning Kayser, Jelmer de Wolde, Kazuya Oguma, Paul Gesel, Sebastian Castro, Silvio Traversaro
+
 2.12.0 (2024-11-29)
 -------------------
 * Enhancement/use hpp for headers (`#3113 <https://github.com/ros-planning/moveit2/issues/3113>`_)

@@ -2,6 +2,84 @@
 Changelog for package moveit_core
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.15.3 (2026-11-18)
+-------------------
+* Fix rolling build: link tf2_kdl target and add missing rclcpp includes (`#3977 <https://github.com/moveit/moveit2/issues/3977>`_)
+* remove unused boost-filesystem (`#3644 <https://github.com/moveit/moveit2/issues/3644>`_)
+* Contributors: Michael Carlstrom, Nathan Brooks
+
+2.15.2 (2026-09-16)
+-------------------
+* Fix FloatingJointModel::getMaximumExtent(): cover full rotation range (`#3854 <https://github.com/moveit/moveit2/issues/3854>`_)
+* Fix logger node teardown before RMW shutdown (`#3833 <https://github.com/moveit/moveit2/issues/3833>`_)
+* Cleanup boost dependencies
+* Fix clang-tidy issues
+* Contributors: Dennis Lanov, Puja Chaudhury, Robert Haschke
+
+2.15.1 (2026-08-29)
+-------------------
+* Fix CI on Ubuntu 26.04 (`#3818 <https://github.com/moveit/moveit2/issues/3818>`_)
+* Avoid using deprecated FindBoost.cmake module
+* Contributors: Robert Haschke
+
+2.15.0 (2026-08-12)
+-------------------
+* resolute: add explicit <cstdint> / <fstream> includes for GCC 15 (`#3754 <https://github.com/moveit/moveit2/issues/3754>`_)
+* moveit_core: dual-support OSQP v0.6.x and v1.0 in AccelerationLimitedPlugin (`#3806 <https://github.com/moveit/moveit2/issues/3806>`_)
+  OSQP v1.0 redesigned the C API. A MOVEIT_OSQP_V1 compile guard lets one branch
+  support both: Lyrical/Rolling use the moveit-org osqp_vendor fork (OSQP v1.0),
+  while Humble/Jazzy/Kilted stay on the apt-shipped v0.6.x.
+* Replace shared_ptr::unique() checks (`#3793 <https://github.com/moveit/moveit2/issues/3793>`_)
+* resolute: complete ament_index_cpp::get_package_share migration on Rolling (`#3705 <https://github.com/moveit/moveit2/issues/3705>`_)
+* resolute: drop octomap version range (`#3755 <https://github.com/moveit/moveit2/issues/3755>`_)
+* docs: Updated remaining links from moveit.ros.org to moveit.ai (`#3740 <https://github.com/moveit/moveit2/issues/3740>`_)
+* Remove use of ament_target_dependencies: Take 2 (`#3726 <https://github.com/moveit/moveit2/issues/3726>`_)
+  ament_target_dependencies is replaced by exported CMake targets. Downstream
+  packages should link the namespaced targets (e.g. moveit_ros_planning::moveit_ros_planning).
+* CMake: remove boost system (`#3727 <https://github.com/moveit/moveit2/issues/3727>`_)
+* Update deprecated usage of get_package_share without std::filesystem::path (`#3703 <https://github.com/moveit/moveit2/issues/3703>`_)
+* Fix findWayPointIndicesForDurationAfterStart method when out of bounds (`#3626 <https://github.com/moveit/moveit2/issues/3626>`_)
+* normalize quaternion sign for planar joint (`#3628 <https://github.com/moveit/moveit2/issues/3628>`_)
+* Populate velocities and accelerations for multidof joint trajectories (`#3635 <https://github.com/moveit/moveit2/issues/3635>`_)
+* Replace rclcpp::Rate with rclcpp::WallRate (`#3558 <https://github.com/moveit/moveit2/issues/3558>`_)
+* Fix: Fix Trajectory template usage for checkOvershoot with StandardVector (`#3617 <https://github.com/moveit/moveit2/issues/3617>`_)
+* Fix build errors for macOS (`#3548 <https://github.com/moveit/moveit2/issues/3548>`_)
+* Contributors: Cong Liu, Dhruv Patel, Ezra Brooks, Guilhem Saurel, Joshua Supratman, Nathan Brooks, Shivam Maurya, Stephanie Eng, Tobias Fischer, Xingxin HE
+
+2.14.1 (2025-09-09)
+-------------------
+* Update pre-commit-config (`#2805 <https://github.com/moveit/moveit2/issues/2805>`_)
+* Contributors: mosfet80
+
+2.14.0 (2025-06-13)
+-------------------
+* Fix seg fault with attached objects during motion execution (`#3466 <https://github.com/moveit/moveit2/issues/3466>`_)
+* Contributors: Marq Rasmussen
+
+2.13.2 (2025-04-16)
+-------------------
+
+2.13.1 (2025-04-15)
+-------------------
+* Make the destructors of the base classes of planning adapters virtual and close move_group gracefully (`#3435 <https://github.com/ros-planning/moveit2/issues/3435>`_)
+* fix: ensure attached objects update during motion execution (`#3327 <https://github.com/ros-planning/moveit2/issues/3327>`_)
+* Contributors: Cihat Kurtuluş Altıparmak, Marco Magri
+
+2.13.0 (2025-02-15)
+-------------------
+* Reverts `#2985 <https://github.com/ros-planning/moveit2/issues/2985>`_, Ports moveit `#3388 <https://github.com/ros-planning/moveit2/issues/3388>`_ `#3470 <https://github.com/ros-planning/moveit2/issues/3470>`_ `#3539 <https://github.com/ros-planning/moveit2/issues/3539>`_ (`#3284 <https://github.com/ros-planning/moveit2/issues/3284>`_)
+* Add missing target dependencies to eigen_stl_containers (`#3295 <https://github.com/ros-planning/moveit2/issues/3295>`_)
+* Support including the names of other attached objects in `touch_link` (`#3276 <https://github.com/ros-planning/moveit2/issues/3276>`_)
+* Fix: misleading error logs in RobotState::setFromIKSubgroups() (`#3263 <https://github.com/ros-planning/moveit2/issues/3263>`_)
+* Update includes for generate_parameter_library 0.4.0 (`#3255 <https://github.com/ros-planning/moveit2/issues/3255>`_)
+* Remove plugins from export set (`#3227 <https://github.com/ros-planning/moveit2/issues/3227>`_)
+* [Issue-879] Add const specifier to moveit_core (`#3202 <https://github.com/ros-planning/moveit2/issues/3202>`_)
+* Don't destroy objects on attach (`#3205 <https://github.com/ros-planning/moveit2/issues/3205>`_)
+* Update deprecated tf2 imports from .h to .hpp (`#3197 <https://github.com/ros-planning/moveit2/issues/3197>`_)
+* Remove ACM entries when removing collision objects (`#3183 <https://github.com/ros-planning/moveit2/issues/3183>`_)
+* handle continuous joints in getLowerAndUpperLimits (`#3153 <https://github.com/ros-planning/moveit2/issues/3153>`_)
+* Contributors: Aleksey Nogin, Jafar Uruç, Mario Prats, Mark Johnson, Marq Rasmussen, Michael Görner, Paul Gesel, Sebastian Castro, Robert Haschke, Zhong Jin, gayar
+
 2.12.0 (2024-11-29)
 -------------------
 * Enhancement/use hpp for headers (`#3113 <https://github.com/ros-planning/moveit2/issues/3113>`_)

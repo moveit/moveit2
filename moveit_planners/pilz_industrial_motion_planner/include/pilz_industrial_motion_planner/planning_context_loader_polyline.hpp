@@ -1,7 +1,8 @@
 /*********************************************************************
  * Software License Agreement (BSD License)
  *
- *  Copyright (c) 2021, PickNik Inc.
+ *  Copyright (c) 2018 Pilz GmbH & Co. KG
+ *  Copyright (c) 2025 Aiman Haidar
  *  All rights reserved.
  *
  *  Redistribution and use in source and binary forms, with or without
@@ -14,7 +15,7 @@
  *     copyright notice, this list of conditions and the following
  *     disclaimer in the documentation and/or other materials provided
  *     with the distribution.
- *   * Neither the name of Fraunhofer IPA nor the names of its
+ *   * Neither the name of Pilz GmbH & Co. KG nor the names of its
  *     contributors may be used to endorse or promote products derived
  *     from this software without specific prior written permission.
  *
@@ -32,31 +33,37 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-/* Author: Joseph Schornak */
+#pragma once
 
-#include <moveit_ros_control_interface/ControllerHandle.hpp>
-#include <pluginlib/class_list_macros.hpp>
-#include <moveit_simple_controller_manager/gripper_controller_handle.hpp>
-#include <rclcpp/node.hpp>
-#include <memory>
+#include <pilz_industrial_motion_planner/planning_context_loader.hpp>
 
-namespace moveit_ros_control_interface
+#include <moveit/planning_interface/planning_interface.hpp>
+
+namespace pilz_industrial_motion_planner
 {
 /**
- * \brief Simple allocator for moveit_simple_controller_manager::FollowJointTrajectoryControllerHandle instances.
+ * @brief Plugin that can generate instances of PlanningContextPolyline.
+ * Generates instances of PlanningContextPolyline.
  */
-class GripperControllerAllocator : public ControllerHandleAllocator
+class PlanningContextLoaderPolyline : public PlanningContextLoader
 {
 public:
-  moveit_controller_manager::MoveItControllerHandlePtr alloc(const rclcpp::Node::SharedPtr& node,
-                                                             const std::string& name,
-                                                             const std::vector<std::string>& /* resources */) override
-  {
-    return std::make_shared<moveit_simple_controller_manager::GripperControllerHandle>(node, name, "gripper_cmd");
-  }
+  PlanningContextLoaderPolyline();
+  ~PlanningContextLoaderPolyline() override;
+
+  /**
+   * @brief return a instance of
+   * pilz_industrial_motion_planner::PlanningContextPolyline
+   * @param planning_context returned context
+   * @param name
+   * @param group
+   * @return true on success, false otherwise
+   */
+  bool loadContext(planning_interface::PlanningContextPtr& planning_context, const std::string& name,
+                   const std::string& group) const override;
 };
 
-}  // namespace moveit_ros_control_interface
+typedef std::shared_ptr<PlanningContextLoaderPolyline> PlanningContextLoaderPolylinePtr;
+typedef std::shared_ptr<const PlanningContextLoaderPolyline> PlanningContextLoaderPolylineConstPtr;
 
-PLUGINLIB_EXPORT_CLASS(moveit_ros_control_interface::GripperControllerAllocator,
-                       moveit_ros_control_interface::ControllerHandleAllocator);
+}  // namespace pilz_industrial_motion_planner

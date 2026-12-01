@@ -907,14 +907,41 @@ void RobotState::updateStateWithLinkAt(const LinkModel* link, const Eigen::Isome
   }
 }
 
-const LinkModel* RobotState::getRigidlyConnectedParentLinkModel(const std::string& frame) const
+const LinkModel* RobotState::getLinkModelIncludingAttachedBodies(const std::string& frame) const
 {
-  bool found;
-  const LinkModel* link{ nullptr };
-  getFrameInfo(frame, link, found);
-  if (!found)
-    RCLCPP_ERROR(getLogger(), "Unable to find link for frame '%s'", frame.c_str());
-  return getRobotModel()->getRigidlyConnectedParentLinkModel(link);
+  // If the frame is a link, return that link.
+  if (getRobotModel()->hasLinkModel(frame))
+  {
+    return getLinkModel(frame);
+  }
+
+  // If the frame is an attached body, return the link the body is attached to.
+  if (const auto it = attached_body_map_.find(frame); it != attached_body_map_.end())
+  {
+    const auto& body{ it->second };
+    return body->getAttachedLink();
+  }
+
+  // If the frame is a subframe of an attached body, return the link the body is attached to.
+  for (const auto& it : attached_body_map_)
+  {
+    const auto& body{ it.second };
+    if (body->hasSubframeTransform(frame))
+    {
+      return body->getAttachedLink();
+    }
+  }
+
+  // If the frame is none of the above, return nullptr.
+  return nullptr;
+}
+
+const LinkModel* RobotState::getRigidlyConnectedParentLinkModel(const std::string& frame,
+                                                                const moveit::core::JointModelGroup* jmg) const
+{
+  const LinkModel* link = getLinkModelIncludingAttachedBodies(frame);
+
+  return getRobotModel()->getRigidlyConnectedParentLinkModel(link, jmg);
 }
 
 const Eigen::Isometry3d& RobotState::getJointTransform(const JointModel* joint)
@@ -1161,7 +1188,9 @@ const AttachedBody* RobotState::getAttachedBody(const std::string& id) const
     return nullptr;
   }
   else
+  {
     return it->second.get();
+  }
 }
 
 void RobotState::attachBody(std::unique_ptr<AttachedBody> attached_body)
@@ -1190,7 +1219,24 @@ void RobotState::getAttachedBodies(std::vector<const AttachedBody*>& attached_bo
   attached_bodies.clear();
   attached_bodies.reserve(attached_body_map_.size());
   for (const auto& it : attached_body_map_)
-    attached_bodies.push_back(it.second.get());
+  {
+    if (it.second)
+    {
+      attached_bodies.push_back(it.second.get());
+    }
+  }
+}
+
+void RobotState::getAttachedBodies(std::map<std::string, const AttachedBody*>& attached_bodies) const
+{
+  attached_bodies.clear();
+  for (const auto& it : attached_body_map_)
+  {
+    if (it.second && !it.first.empty())
+    {
+      attached_bodies[it.first] = it.second.get();
+    }
+  }
 }
 
 void RobotState::getAttachedBodies(std::vector<const AttachedBody*>& attached_bodies, const JointModelGroup* group) const
@@ -1264,7 +1310,9 @@ bool RobotState::clearAttachedBody(const std::string& id)
     return true;
   }
   else
+  {
     return false;
+  }
 }
 
 const Eigen::Isometry3d& RobotState::getFrameTransform(const std::string& frame_id, bool* frame_found)
@@ -1645,7 +1693,9 @@ bool RobotState::integrateVariableVelocity(const JointModelGroup* jmg, const Eig
     return constraint(this, jmg, &values[0]);
   }
   else
+  {
     return true;
+  }
 }
 
 bool RobotState::setFromIK(const JointModelGroup* jmg, const geometry_msgs::msg::Pose& pose, double timeout,
@@ -1832,7 +1882,9 @@ bool RobotState::setFromIK(const JointModelGroup* jmg, const EigenSTL::vector_Is
     return false;
   }
   else if (consistency_limit_sets.size() == 1)
+  {
     consistency_limits = consistency_limit_sets[0];
+  }
 
   const std::vector<std::string>& solver_tip_frames = solver->getTipFrames();
 
@@ -2039,8 +2091,8 @@ bool RobotState::setFromIKSubgroups(const JointModelGroup* jmg, const EigenSTL::
   {
     if (consistency_limits[i].size() != sub_groups[i]->getVariableCount())
     {
-      RCLCPP_ERROR(getLogger(), "Number of joints in consistency_limits is %zu but it should be should be %u", i,
-                   sub_groups[i]->getVariableCount());
+      RCLCPP_ERROR(getLogger(), "Number of joints in consistency_limits[%zu] is %lu but it should be should be %u", i,
+                   consistency_limits[i].size(), sub_groups[i]->getVariableCount());
       return false;
     }
   }
@@ -2290,10 +2342,14 @@ void RobotState::printStatePositionsWithJointLimits(const JointModelGroup* jmg, 
         marker_shown = true;
       }
       else
+      {
         out << '-';
+      }
     }
     if (!marker_shown)
+    {
       out << '|';
+    }
 
     // show max position
     out << " \t" << std::fixed << std::setprecision(5) << bound.max_position_ << "  \t" << joint->getName()
@@ -2331,7 +2387,9 @@ void RobotState::printStateInfo(std::ostream& out) const
     out << '\n';
   }
   else
+  {
     out << "  * Position: NULL\n";
+  }
 
   if (!velocity_.empty())
   {
@@ -2341,7 +2399,9 @@ void RobotState::printStateInfo(std::ostream& out) const
     out << '\n';
   }
   else
+  {
     out << "  * Velocity: NULL\n";
+  }
 
   if (has_acceleration_)
   {
@@ -2351,7 +2411,9 @@ void RobotState::printStateInfo(std::ostream& out) const
     out << '\n';
   }
   else
+  {
     out << "  * Acceleration: NULL\n";
+  }
 
   out << "  * Dirty Link Transforms: " << (dirty_link_transforms_ ? dirty_link_transforms_->getName() : "NULL\n");
   out << "  * Dirty Collision Body Transforms: "

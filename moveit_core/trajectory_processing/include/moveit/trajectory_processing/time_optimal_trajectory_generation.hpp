@@ -39,6 +39,7 @@
 #pragma once
 
 #include <Eigen/Core>
+#include <atomic>
 #include <list>
 #include <moveit/robot_trajectory/robot_trajectory.hpp>
 #include <moveit/trajectory_processing/time_parameterization.hpp>
@@ -118,7 +119,8 @@ private:
 
   double length_ = 0.0;
   std::list<std::pair<double, bool>> switching_points_;
-  std::list<std::unique_ptr<PathSegment>> path_segments_;
+  std::vector<std::unique_ptr<PathSegment>> path_segments_;
+  mutable std::atomic<std::size_t> cached_segment_{ 0 };
 };
 
 class Trajectory
@@ -158,20 +160,20 @@ private:
   };
 
   bool getNextSwitchingPoint(double path_pos, TrajectoryStep& next_switching_point, double& before_acceleration,
-                             double& after_acceleration);
+                             double& after_acceleration) const;
   bool getNextAccelerationSwitchingPoint(double path_pos, TrajectoryStep& next_switching_point,
-                                         double& before_acceleration, double& after_acceleration);
+                                         double& before_acceleration, double& after_acceleration) const;
   bool getNextVelocitySwitchingPoint(double path_pos, TrajectoryStep& next_switching_point, double& before_acceleration,
-                                     double& after_acceleration);
+                                     double& after_acceleration) const;
   bool integrateForward(std::list<TrajectoryStep>& trajectory, double acceleration);
   void integrateBackward(std::list<TrajectoryStep>& start_trajectory, double path_pos, double path_vel,
                          double acceleration);
-  double getMinMaxPathAcceleration(double path_position, double path_velocity, bool max);
-  double getMinMaxPhaseSlope(double path_position, double path_velocity, bool max);
+  double getMinMaxPathAcceleration(double path_position, double path_velocity, bool max) const;
+  double getMinMaxPhaseSlope(double path_position, double path_velocity, bool max) const;
   double getAccelerationMaxPathVelocity(double path_pos) const;
   double getVelocityMaxPathVelocity(double path_pos) const;
-  double getAccelerationMaxPathVelocityDeriv(double path_pos);
-  double getVelocityMaxPathVelocityDeriv(double path_pos);
+  double getAccelerationMaxPathVelocityDeriv(double path_pos) const;
+  double getVelocityMaxPathVelocityDeriv(double path_pos) const;
 
   std::list<TrajectoryStep>::const_iterator getTrajectorySegment(double time) const;
 
