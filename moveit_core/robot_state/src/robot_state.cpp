@@ -45,6 +45,7 @@
 #include <rclcpp/logging.hpp>
 #include <rclcpp/time.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
+#include <algorithm>
 #include <cassert>
 #include <functional>
 #include <moveit/macros/console_colors.hpp>
@@ -1550,17 +1551,27 @@ bool RobotState::getJacobian(const JointModelGroup* group, const LinkModel* link
   const Eigen::Isometry3d root_pose_tip = root_pose_world * getGlobalLinkTransform(link);
   const Eigen::Vector3d tip_point = root_pose_tip * reference_point_position;
 
+  // Collect the joints on the kinematic path from 'link' up to the robot root. Only these joints move 'link'; this
+  // excludes joints further down the chain when 'link' sits on a side branch attached to an intermediate chain link.
+  std::vector<const JointModel*> ancestor_joints;
+  for (const JointModel* jm = link->getParentJointModel(); jm != nullptr;)
+  {
+    ancestor_joints.push_back(jm);
+    const LinkModel* parent_link = jm->getParentLinkModel();
+    jm = parent_link ? parent_link->getParentJointModel() : nullptr;
+  }
+
   // Initialize the column index of the Jacobian matrix.
   int i = 0;
 
   // Here we iterate over all the group active joints, and compute how much each of them contribute to the Cartesian
-  // displacement at the tip. So we build the Jacobian incrementally joint by joint up to the parent joint of the reference link.
+  // displacement at the tip. Joints that are not ancestors of the reference link leave their columns zero.
   for (const JointModel* joint_model : joint_models)
   {
-    // Stop looping if we reached the child joint of the reference link.
-    if (joint_model->getParentLinkModel() == link)
+    if (std::find(ancestor_joints.begin(), ancestor_joints.end(), joint_model) == ancestor_joints.end())
     {
-      break;
+      i += joint_model->getVariableCount();
+      continue;
     }
     // Get the child link for the current joint, and its pose with respect to the group root link.
     const LinkModel* child_link_model = joint_model->getChildLinkModel();

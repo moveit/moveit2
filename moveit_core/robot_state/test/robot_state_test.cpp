@@ -1195,6 +1195,36 @@ TEST(getJacobian, GroupNotAtOrigin)
   checkJacobian(state, *jmg, makeVector({ 0.1, 0.4, 0.3 }), makeVector({ 0.5, 0.1, 0.2 }));
 }
 
+TEST(getJacobian, SideBranchLinkIgnoresJointsPastTheBranchPoint)
+{
+  moveit::core::RobotModelBuilder builder("side_branch", "base_link");
+  builder.addChain("base_link->mount", "continuous");
+  builder.addChain("mount->tool", "prismatic", {}, urdf::Vector3(0.0, 0.0, 1.0));
+  builder.addChain("mount->side_link", "fixed");
+  builder.addGroupChain("base_link", "tool", "arm");
+  ASSERT_TRUE(builder.isValid());
+  const moveit::core::RobotModelPtr model = builder.build();
+  const moveit::core::JointModelGroup* group = model->getJointModelGroup("arm");
+  const moveit::core::LinkModel* side_link = model->getLinkModel("side_link");
+  ASSERT_TRUE(group->getUpdatedLinkModelsSet().count(side_link));
+
+  moveit::core::RobotState state(model);
+  state.setToDefaultValues();
+  state.updateLinkTransforms();
+
+  Eigen::MatrixXd jacobian;
+  ASSERT_TRUE(state.getJacobian(group, side_link, Eigen::Vector3d::Zero(), jacobian));
+  // Column 0 belongs to the continuous joint base_link->mount, which rotates side_link.
+  EXPECT_FALSE(jacobian.col(0).isZero()) << jacobian;
+  // Column 1 belongs to the prismatic joint mount->tool, which does not move side_link.
+  EXPECT_TRUE(jacobian.col(1).isZero()) << jacobian;
+
+  // The chain tip must still see both joints.
+  const moveit::core::LinkModel* tool = model->getLinkModel("tool");
+  ASSERT_TRUE(state.getJacobian(group, tool, Eigen::Vector3d::Zero(), jacobian));
+  EXPECT_FALSE(jacobian.col(1).isZero()) << jacobian;
+}
+
 TEST(getJointPositions, getFixedJointValue)
 {
   // Robot URDF with two revolute joints and a final fixed joint.
