@@ -8,9 +8,7 @@ moveit_package()
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_ros REQUIRED)
 find_package(ament_index_cpp REQUIRED)
-# rviz switched to Qt6 in 15.1.14: https://github.com/ros2/rviz/pull/1635 Some
-# distro debs of later versions were still built with Qt5; detect from
-# rviz_common and shim bare find_package(Qt5).
+# Find Qt version matching the one used by rviz
 find_package(rviz2 QUIET)
 moveit_find_qt_for_rviz()
 find_package(moveit_setup_framework REQUIRED)

@@ -31,8 +31,7 @@ find_package(rviz2 REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(Eigen3 REQUIRED)
 
-# Match Qt to the rviz_common binary and shim bare find_package(Qt5). See
-# moveit_find_qt_for_rviz.cmake.
+# Find Qt version matching the one used by rviz
 moveit_find_qt_for_rviz(COMPONENTS Widgets)
 
 find_package(rviz_common REQUIRED)
