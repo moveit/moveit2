@@ -48,6 +48,7 @@
 #include <algorithm>
 #include <cassert>
 #include <functional>
+#include <iterator>
 #include <moveit/macros/console_colors.hpp>
 #include <moveit/robot_model/aabb.hpp>
 #include <moveit/utils/logger.hpp>
@@ -1551,12 +1552,19 @@ bool RobotState::getJacobian(const JointModelGroup* group, const LinkModel* link
   const Eigen::Isometry3d root_pose_tip = root_pose_world * getGlobalLinkTransform(link);
   const Eigen::Vector3d tip_point = root_pose_tip * reference_point_position;
 
-  // Collect the joints on the kinematic path from 'link' up to the robot root. Only these joints move 'link'; this
-  // excludes joints further down the chain when 'link' sits on a side branch attached to an intermediate chain link.
-  std::vector<const JointModel*> ancestor_joints;
+  // Find the last active group joint that moves 'link' by walking up from 'link' until reaching an active joint of the
+  // group. Since the group is a chain, the active joints that move 'link' are exactly those up to and including this
+  // one. This also handles links on a side branch attached to an intermediate chain link, which are never the parent
+  // link of a group joint. If no active group joint is an ancestor of 'link', the Jacobian stays zero.
+  auto joints_end = joint_models.begin();
   for (const JointModel* jm = link->getParentJointModel(); jm != nullptr;)
   {
-    ancestor_joints.push_back(jm);
+    const auto it = std::find(joint_models.begin(), joint_models.end(), jm);
+    if (it != joint_models.end())
+    {
+      joints_end = std::next(it);
+      break;
+    }
     const LinkModel* parent_link = jm->getParentLinkModel();
     jm = parent_link ? parent_link->getParentJointModel() : nullptr;
   }
@@ -1564,15 +1572,11 @@ bool RobotState::getJacobian(const JointModelGroup* group, const LinkModel* link
   // Initialize the column index of the Jacobian matrix.
   int i = 0;
 
-  // Here we iterate over all the group active joints, and compute how much each of them contribute to the Cartesian
-  // displacement at the tip. Joints that are not ancestors of the reference link leave their columns zero.
-  for (const JointModel* joint_model : joint_models)
+  // Here we iterate over the group active joints that move 'link', and compute how much each of them contribute to the
+  // Cartesian displacement at the tip. The columns of the remaining joints stay zero.
+  for (auto joint_it = joint_models.begin(); joint_it != joints_end; ++joint_it)
   {
-    if (std::find(ancestor_joints.begin(), ancestor_joints.end(), joint_model) == ancestor_joints.end())
-    {
-      i += joint_model->getVariableCount();
-      continue;
-    }
+    const JointModel* joint_model = *joint_it;
     // Get the child link for the current joint, and its pose with respect to the group root link.
     const LinkModel* child_link_model = joint_model->getChildLinkModel();
     const Eigen::Isometry3d& root_pose_link = root_pose_world * getGlobalLinkTransform(child_link_model);
