@@ -10,7 +10,6 @@ find_package(ament_cmake REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(Boost CONFIG REQUIRED program_options)
 # Find Qt version matching the one used by rviz
-find_package(rviz2 QUIET)
 moveit_find_qt_for_rviz()
 find_package(moveit_setup_framework REQUIRED)
 find_package(moveit_setup_srdf_plugins REQUIRED)
