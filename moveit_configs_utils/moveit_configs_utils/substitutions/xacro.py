@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Iterable, Text, Optional
 
@@ -23,10 +24,13 @@ class Xacro(Substitution):
         super().__init__()
 
         self.__file_path = normalize_to_list_of_substitutions(file_path)
-        if mappings is None:
-            self.__mappings = {}
-        else:
-            self.__mappings = mappings
+        # Describing a mapping must not consume one-shot input before execution.
+        self.__mappings = {
+            tuple(key) if isinstance(key, Iterator) else key: (
+                tuple(value) if isinstance(value, Iterator) else value
+            )
+            for key, value in (mappings or {}).items()
+        }
 
     @classmethod
     def parse(cls, data: Iterable[SomeSubstitutionsType]):
@@ -51,10 +55,17 @@ class Xacro(Substitution):
 
     def describe(self) -> Text:
         """Return a description of this substitution as a string."""
+
+        def describe_value(value):
+            return "".join(
+                part.describe() for part in normalize_to_list_of_substitutions(value)
+            )
+
         mappings_formatted = ", ".join(
-            [f"{k.describe()}:={v.describe()}" for k, v in self.mappings.items()]
+            f"{describe_value(key)}:={describe_value(value)}"
+            for key, value in self.mappings.items()
         )
-        return f"Xacro(file_path = {self.file_path}, mappings = {mappings_formatted})"
+        return f"Xacro(file_path = {describe_value(self.file_path)}, mappings = {mappings_formatted})"
 
     def perform(self, context: LaunchContext) -> Text:
         """
