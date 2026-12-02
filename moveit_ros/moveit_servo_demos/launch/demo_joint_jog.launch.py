@@ -29,7 +29,8 @@ def generate_launch_description():
 
     # RViz
     rviz_config_file = (
-        get_package_share_directory("moveit_servo") + "/config/demo_rviz_config.rviz"
+        get_package_share_directory("moveit_servo_demos")
+        + "/config/demo_rviz_config.rviz"
     )
     rviz_node = launch_ros.actions.Node(
         package="rviz2",
@@ -84,7 +85,7 @@ def generate_launch_description():
     # Launch a standalone Servo node.
     # As opposed to a node component, this may be necessary (for example) if Servo is running on a different PC
     servo_node = launch_ros.actions.Node(
-        package="moveit_servo",
+        package="moveit_servo_demos",
         executable="demo_joint_jog",
         parameters=[
             servo_params,
