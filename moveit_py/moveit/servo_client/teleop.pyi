@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from rclpy.node import Node
 from typing import Any
 
-class TeleopDevice(ABC, Node, metaclass=abc.ABCMeta):
+class TeleopDevice(Node, ABC, metaclass=abc.ABCMeta):
     device_name: Any
     device_config: Any
     joy_subscriber: Any

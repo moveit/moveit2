@@ -40,7 +40,7 @@ from geometry_msgs.msg import TwistStamped
 from sensor_msgs.msg import Joy
 from std_srvs.srv import Trigger
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from moveit.servo_client.teleop import TeleopDevice
 
 
@@ -84,9 +84,9 @@ class PS4DualShock:
     A dataclass to store device config. This class follows the conventions of Joy message (http://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/Joy.html)
     """
 
-    Axes: DualShockAxes = DualShockAxes()
+    Axes: DualShockAxes = field(default_factory=DualShockAxes)
 
-    Buttons: DualShockButtons = DualShockButtons()
+    Buttons: DualShockButtons = field(default_factory=DualShockButtons)
 
 
 ###############################################################################
@@ -102,12 +102,12 @@ class PS4DualShockTeleop(TeleopDevice):
         ee_frame_name: str,
         node_name: str = "ps4_dualshock_teleop",
         device_name: str = "ps4_dualshock",
-        device_config: PS4DualShock = PS4DualShock(),
+        device_config: PS4DualShock | None = None,
     ):
         super().__init__(
             node_name=node_name,
             device_name=device_name,
-            device_config=device_config,
+            device_config=PS4DualShock() if device_config is None else device_config,
             ee_frame_name=ee_frame_name,
         )
         self.logger = rclpy.logging.get_logger("ps4_dualshock_teleop")
