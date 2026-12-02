@@ -25,9 +25,9 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Find the Qt major version that matches the installed rviz_common.
-# Optionally pass COMPONENTS (default: Core Widgets).
-# Sets QT_VERSION_MAJOR, QT_VERSION_NAME, QT_LIBRARIES.
+# Find the Qt major version that matches the one used by rviz. Optionally pass
+# COMPONENTS (default: Core Widgets). Sets QT_VERSION_MAJOR, QT_VERSION_NAME,
+# QT_LIBRARIES.
 macro(moveit_find_qt_for_rviz)
   cmake_parse_arguments(_MOVEIT_QTFR "" "" "COMPONENTS" ${ARGN})
   if(NOT _MOVEIT_QTFR_COMPONENTS)
@@ -40,7 +40,8 @@ macro(moveit_find_qt_for_rviz)
   elseif(Qt5_FOUND)
     set(QT_VERSION_MAJOR 5)
   endif()
-  find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${_MOVEIT_QTFR_COMPONENTS})
+  find_package(Qt${QT_VERSION_MAJOR} REQUIRED
+               COMPONENTS ${_MOVEIT_QTFR_COMPONENTS})
   set(QT_LIBRARIES Qt${QT_VERSION_MAJOR}::Widgets)
   set(QT_VERSION_NAME Qt${QT_VERSION_MAJOR})
 endmacro()
