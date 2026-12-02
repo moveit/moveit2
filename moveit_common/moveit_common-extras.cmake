@@ -26,3 +26,4 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 include("${moveit_common_DIR}/moveit_package.cmake")
+include("${moveit_common_DIR}/moveit_find_qt_for_rviz.cmake")
