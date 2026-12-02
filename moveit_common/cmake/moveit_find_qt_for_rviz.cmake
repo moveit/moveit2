@@ -26,15 +26,8 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 # Find the Qt major version that matches the installed rviz_common.
-#
-# Official Qt5Config.cmake requires COMPONENTS, but rviz_common binaries built
-# with Qt5 export a bare find_package(Qt5). Some distro debs of rviz 15.1.14+
-# (e.g. lyrical 15.3.0) were still built with Qt5 even though source rviz
-# switched to Qt6 in 15.1.14 (https://github.com/ros2/rviz/pull/1635).
-#
-# Call after find_package(rviz2). Optionally pass COMPONENTS (default: Core
-# Widgets). Sets QT_VERSION_MAJOR, QT_LIBRARIES, QT_VERSION_NAME, and QT_DIR
-# when Qt6 is selected.
+# Optionally pass COMPONENTS (default: Core Widgets).
+# Sets QT_VERSION_MAJOR, QT_VERSION_NAME, QT_LIBRARIES.
 macro(moveit_find_qt_for_rviz)
   cmake_parse_arguments(_MOVEIT_QTFR "" "" "COMPONENTS" ${ARGN})
   if(NOT _MOVEIT_QTFR_COMPONENTS)
@@ -44,9 +37,6 @@ macro(moveit_find_qt_for_rviz)
 
   if(Qt6_FOUND)
     set(QT_VERSION_MAJOR 6)
-    # Hint for transitive deps that use find_package(QT NAMES Qt6 Qt5 ...) which
-    # may incorrectly resolve to Qt5 due to CMake's ascending path order
-    set(QT_DIR "${Qt6_DIR}")
   elseif(Qt5_FOUND)
     set(QT_VERSION_MAJOR 5)
   endif()
