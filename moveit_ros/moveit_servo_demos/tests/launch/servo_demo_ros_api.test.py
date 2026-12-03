@@ -25,8 +25,10 @@ CLIMB = 0.05  # [m]
 # Ten times as long as the climb takes at the commanded velocity.
 CLIMB_TIMEOUT = 10.0  # [s]
 
-# The tip counts as at rest when its height changes less than this in half a second.
+# The tip counts as at rest when its height changes less than this between two transforms
+# stamped at least REST_TIME apart.
 REST_DISTANCE = 1e-4  # [m]
+REST_TIME = Duration(seconds=0.5)
 
 
 def generate_test_description():
@@ -84,23 +86,22 @@ class TestServoNodeMovesTheArm(unittest.TestCase):
         return self.tip_transform().transform.translation.z
 
     def wait_for_tip_to_rest(self, timeout):
-        """Return the tip height once two transforms received after this call, half a second apart, agree."""
+        """Return the tip height once two transforms stamped after this call, REST_TIME apart, agree."""
         called = self.node.get_clock().now()
         end = time.monotonic() + timeout
-        previous = None
+        reference = None
         while time.monotonic() < end:
             current = self.tip_transform()
             stamp = Time.from_msg(current.header.stamp)
-            if stamp > called:
+            if reference is None:
+                if stamp > called:
+                    reference = current
+            elif stamp - Time.from_msg(reference.header.stamp) >= REST_TIME:
                 height = current.transform.translation.z
-                if (
-                    previous is not None
-                    and stamp > Time.from_msg(previous.header.stamp)
-                    and abs(height - previous.transform.translation.z) < REST_DISTANCE
-                ):
+                if abs(height - reference.transform.translation.z) < REST_DISTANCE:
                     return height
-                previous = current
-            time.sleep(0.5)
+                reference = current
+            time.sleep(0.1)
         self.fail(f"The tip did not come to rest within {timeout} s")
 
     def test_twist_commands_move_the_arm(self):

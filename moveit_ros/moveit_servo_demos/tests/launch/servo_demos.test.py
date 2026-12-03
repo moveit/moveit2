@@ -9,6 +9,7 @@ import launch_testing
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from launch.actions import IncludeLaunchDescription
+from launch.events.process import ProcessExited
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from rclpy.duration import Duration
 from rclpy.executors import SingleThreadedExecutor
@@ -31,9 +32,11 @@ EXPECTED_MOTION = {
     "demo_pose": {"distance": (0.08, 0.12), "angle": (0.68, 0.89)},
 }
 
-# The tip counts as at rest when it moves less than this in half a second.
+# The tip counts as at rest when it moves less than this between two transforms
+# stamped at least REST_TIME apart.
 REST_DISTANCE = 1e-4  # [m]
 REST_ANGLE = 1e-3  # [rad]
+REST_TIME = Duration(seconds=0.5)
 
 
 def motion(start, end):
@@ -109,31 +112,38 @@ class TestDemoMovesTheArm(unittest.TestCase):
         return self.tip_transform().transform
 
     def wait_for_tip_to_rest(self, timeout):
-        """Return the tip pose once two transforms received after this call, half a second apart, agree."""
+        """Return the tip pose once two transforms stamped after this call, REST_TIME apart, agree."""
         called = self.node.get_clock().now()
         end = time.monotonic() + timeout
-        previous = None
+        reference = None
         while time.monotonic() < end:
             current = self.tip_transform()
             stamp = Time.from_msg(current.header.stamp)
-            if stamp > called:
-                if (
-                    previous is not None
-                    and stamp > Time.from_msg(previous.header.stamp)
-                    and at_rest(previous.transform, current.transform)
-                ):
+            if reference is None:
+                if stamp > called:
+                    reference = current
+            elif stamp - Time.from_msg(reference.header.stamp) >= REST_TIME:
+                if at_rest(reference.transform, current.transform):
                     return current.transform
-                previous = current
-            time.sleep(0.5)
+                reference = current
+            time.sleep(0.1)
         self.fail(f"The tip did not come to rest within {timeout} s")
+
+    @staticmethod
+    def has_exited(proc_info, process):
+        try:
+            return isinstance(proc_info[process], ProcessExited)
+        except KeyError:
+            return False
 
     def test_demo_moves_the_arm(self, proc_info, demo):
         # The demo waits 3 s before it sends its first command, so this is the initial pose,
-        # unless the test saw its first transform so late that the arm already moves.
+        # unless the test saw its first transform so late that the arm already moves or the
+        # demo is already over.
         start = self.wait_for_tip_pose(timeout=60.0)
         time.sleep(0.5)
         self.assertTrue(
-            at_rest(start, self.tip_pose()),
+            at_rest(start, self.tip_pose()) and not self.has_exited(proc_info, demo),
             f"{demo} moved the arm before the test recorded the initial pose",
         )
 
