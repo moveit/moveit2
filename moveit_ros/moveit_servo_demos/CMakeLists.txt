@@ -25,4 +25,12 @@ install(TARGETS demo_joint_jog demo_twist demo_pose
 
 install(DIRECTORY launch config DESTINATION share/moveit_servo_demos)
 
+if(BUILD_TESTING)
+  find_package(ros_testing REQUIRED)
+
+  # Run the demos without RViz and check that the arm moves
+  add_ros_test(tests/launch/servo_demos.test.py TIMEOUT 240)
+  add_ros_test(tests/launch/servo_demo_ros_api.test.py TIMEOUT 180)
+endif()
+
 ament_package()
