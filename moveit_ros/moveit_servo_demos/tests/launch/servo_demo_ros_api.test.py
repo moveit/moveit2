@@ -19,9 +19,14 @@ from tf2_ros import Buffer, TransformListener
 BASE_FRAME = "panda_link0"
 TIP_FRAME = "panda_link8"
 
-# The test commands this velocity along z of the base frame for this long.
+# The test commands this velocity along z of the base frame until the tip has climbed this far.
 TWIST_VELOCITY = 0.05  # [m/s]
-TWIST_DURATION = 3.0  # [s]
+CLIMB = 0.05  # [m]
+# Ten times as long as the climb takes at the commanded velocity.
+CLIMB_TIMEOUT = 10.0  # [s]
+
+# The tip counts as at rest when its height changes less than this in half a second.
+REST_DISTANCE = 1e-4  # [m]
 
 
 def generate_test_description():
@@ -72,9 +77,31 @@ class TestServoNodeMovesTheArm(unittest.TestCase):
             time.sleep(0.05)
         self.fail(f"No transform from {BASE_FRAME} to {TIP_FRAME} within {timeout} s")
 
+    def tip_transform(self):
+        return self.tf_buffer.lookup_transform(BASE_FRAME, TIP_FRAME, Time())
+
     def tip_height(self):
-        transform = self.tf_buffer.lookup_transform(BASE_FRAME, TIP_FRAME, Time())
-        return transform.transform.translation.z
+        return self.tip_transform().transform.translation.z
+
+    def wait_for_tip_to_rest(self, timeout):
+        """Return the tip height once two transforms received after this call, half a second apart, agree."""
+        called = self.node.get_clock().now()
+        end = time.monotonic() + timeout
+        previous = None
+        while time.monotonic() < end:
+            current = self.tip_transform()
+            stamp = Time.from_msg(current.header.stamp)
+            if stamp > called:
+                height = current.transform.translation.z
+                if (
+                    previous is not None
+                    and stamp > Time.from_msg(previous.header.stamp)
+                    and abs(height - previous.transform.translation.z) < REST_DISTANCE
+                ):
+                    return height
+                previous = current
+            time.sleep(0.5)
+        self.fail(f"The tip did not come to rest within {timeout} s")
 
     def test_twist_commands_move_the_arm(self):
         start = self.wait_for_tip_height(timeout=60.0)
@@ -94,19 +121,19 @@ class TestServoNodeMovesTheArm(unittest.TestCase):
         twist = TwistStamped()
         twist.header.frame_id = BASE_FRAME
         twist.twist.linear.z = TWIST_VELOCITY
-        end = time.monotonic() + TWIST_DURATION
-        while time.monotonic() < end:
+        give_up = time.monotonic() + CLIMB_TIMEOUT
+        while self.tip_height() - start < CLIMB:
+            if time.monotonic() > give_up:
+                self.fail(
+                    f"servo_node moved the tip only {self.tip_height() - start:.3f} m"
+                    f" up in {CLIMB_TIMEOUT} s"
+                )
             twist.header.stamp = self.node.get_clock().now().to_msg()
             twist_publisher.publish(twist)
             time.sleep(0.02)
 
-        # let servo stop the arm after the last command
-        time.sleep(1.0)
-        climbed = self.tip_height() - start
-
-        # Servo ramps up and a loaded machine starts late, hence the wide lower bound.
-        nominal = TWIST_VELOCITY * TWIST_DURATION
+        # Servo stops the arm once the commands stop arriving.
+        climbed = self.wait_for_tip_to_rest(timeout=10.0) - start
         moved = f"servo_node moved the tip {climbed:.3f} m up"
-        self.assertGreaterEqual(climbed, 0.3 * nominal, moved)
-        self.assertLessEqual(climbed, 1.2 * nominal, moved)
+        self.assertLess(climbed, 2.0 * CLIMB, moved)
         self.node.get_logger().info(moved)

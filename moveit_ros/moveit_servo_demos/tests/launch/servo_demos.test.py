@@ -31,6 +31,27 @@ EXPECTED_MOTION = {
     "demo_pose": {"distance": (0.08, 0.12), "angle": (0.68, 0.89)},
 }
 
+# The tip counts as at rest when it moves less than this in half a second.
+REST_DISTANCE = 1e-4  # [m]
+REST_ANGLE = 1e-3  # [rad]
+
+
+def motion(start, end):
+    """Return the distance [m] and the angle [rad] between two transforms."""
+    distance = math.dist(
+        (start.translation.x, start.translation.y, start.translation.z),
+        (end.translation.x, end.translation.y, end.translation.z),
+    )
+    dot = sum(
+        getattr(start.rotation, axis) * getattr(end.rotation, axis) for axis in "xyzw"
+    )
+    return distance, 2.0 * math.acos(min(1.0, abs(dot)))
+
+
+def at_rest(start, end):
+    distance, angle = motion(start, end)
+    return distance < REST_DISTANCE and angle < REST_ANGLE
+
 
 @launch_testing.parametrize("demo", list(EXPECTED_MOTION))
 def generate_test_description(demo):
@@ -81,29 +102,47 @@ class TestDemoMovesTheArm(unittest.TestCase):
             time.sleep(0.05)
         self.fail(f"No transform from {BASE_FRAME} to {TIP_FRAME} within {timeout} s")
 
+    def tip_transform(self):
+        return self.tf_buffer.lookup_transform(BASE_FRAME, TIP_FRAME, Time())
+
     def tip_pose(self):
-        return self.tf_buffer.lookup_transform(BASE_FRAME, TIP_FRAME, Time()).transform
+        return self.tip_transform().transform
+
+    def wait_for_tip_to_rest(self, timeout):
+        """Return the tip pose once two transforms received after this call, half a second apart, agree."""
+        called = self.node.get_clock().now()
+        end = time.monotonic() + timeout
+        previous = None
+        while time.monotonic() < end:
+            current = self.tip_transform()
+            stamp = Time.from_msg(current.header.stamp)
+            if stamp > called:
+                if (
+                    previous is not None
+                    and stamp > Time.from_msg(previous.header.stamp)
+                    and at_rest(previous.transform, current.transform)
+                ):
+                    return current.transform
+                previous = current
+            time.sleep(0.5)
+        self.fail(f"The tip did not come to rest within {timeout} s")
 
     def test_demo_moves_the_arm(self, proc_info, demo):
-        # The demo waits 3 s before it sends its first command, so this is the initial pose.
+        # The demo waits 3 s before it sends its first command, so this is the initial pose,
+        # unless the test saw its first transform so late that the arm already moves.
         start = self.wait_for_tip_pose(timeout=60.0)
+        time.sleep(0.5)
+        self.assertTrue(
+            at_rest(start, self.tip_pose()),
+            f"{demo} moved the arm before the test recorded the initial pose",
+        )
 
         proc_info.assertWaitForShutdown(process=demo, timeout=60.0)
         launch_testing.asserts.assertExitCodes(proc_info, process=demo)
 
-        # let the controller finish the last trajectory point
-        time.sleep(1.0)
-        end = self.tip_pose()
-
-        distance = math.dist(
-            (start.translation.x, start.translation.y, start.translation.z),
-            (end.translation.x, end.translation.y, end.translation.z),
-        )
-        dot = sum(
-            getattr(start.rotation, axis) * getattr(end.rotation, axis)
-            for axis in "xyzw"
-        )
-        angle = 2.0 * math.acos(min(1.0, abs(dot)))
+        # The controller may still be on the last trajectory point when the demo exits.
+        end = self.wait_for_tip_to_rest(timeout=10.0)
+        distance, angle = motion(start, end)
 
         expected = EXPECTED_MOTION[demo]
         moved = f"{demo} moved the tip {distance:.3f} m and turned it {angle:.3f} rad"
