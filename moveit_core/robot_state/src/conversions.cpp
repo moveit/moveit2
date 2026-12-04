@@ -393,6 +393,12 @@ bool robotStateMsgToRobotStateHelper(const Transforms* tf, const moveit_msgs::ms
   }
 
   bool result1 = jointStateToRobotStateImpl(robot_state.joint_state, state);
+  // A malformed joint_state must fail the conversion: do not let a successful (possibly empty) multi-DOF section mask
+  // it, and do not touch attached bodies. Empty joint_state sections still convert successfully.
+  if (!result1)
+  {
+    return false;
+  }
   bool result2 = multiDofJointsToRobotState(robot_state.multi_dof_joint_state, state, tf);
   valid = result1 || result2;
 

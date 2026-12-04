@@ -544,6 +544,29 @@ TEST_F(OneRobot, conversionsReturnFalseOnMismatchedArraySizes)
   EXPECT_EQ(state.getVariablePosition("joint_a"), 2.0);
 }
 
+TEST_F(OneRobot, robotStateMsgRejectsMalformedJointStateWithEmptyMultiDof)
+{
+  moveit::core::RobotState state(robot_model_);
+  state.setToDefaultValues();
+  const double joint_a_position = state.getVariablePosition("joint_a");
+
+  // GIVEN a joint_state with more velocities than names and an empty multi-DOF section
+  moveit_msgs::msg::RobotState msg;
+  msg.joint_state.name = { "joint_a" };
+  msg.joint_state.position = { 1.0 };
+  msg.joint_state.velocity = { 0.1, 0.2 };
+
+  // THEN the conversion fails instead of being masked by the empty multi-DOF section, and nothing is applied
+  EXPECT_FALSE(moveit::core::robotStateMsgToRobotState(msg, state));
+  EXPECT_FALSE(moveit::core::robotStateMsgToRobotState(msg, state, false));
+  EXPECT_EQ(state.getVariablePosition("joint_a"), joint_a_position);
+
+  // GIVEN matching joint arrays and an empty multi-DOF section THEN the conversion succeeds
+  msg.joint_state.velocity = { 0.1 };
+  EXPECT_TRUE(moveit::core::robotStateMsgToRobotState(msg, state));
+  EXPECT_EQ(state.getVariablePosition("joint_a"), 1.0);
+}
+
 TEST_F(OneRobot, FK)
 {
   moveit::core::RobotModelConstPtr model = robot_model_;

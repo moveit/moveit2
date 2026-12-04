@@ -27,7 +27,22 @@ bool MoveGroupMultiStateValidationService::computeService(
 {
   planning_scene_monitor::LockedPlanningSceneRO ls(context_->planning_scene_monitor_);
   moveit::core::RobotState rs = ls->getCurrentState();
-  moveit::core::robotStateMsgToRobotState(req->robot_state, rs);
+  // An empty, non-diff base state keeps the current state (robotStateMsgToRobotState rejects it without changes).
+  // Any other base state must convert, otherwise the joint states below would be validated against the wrong base.
+  const moveit_msgs::msg::RobotState& base_state = req->robot_state;
+  const bool base_state_is_empty = !base_state.is_diff && base_state.joint_state.name.empty() &&
+                                   base_state.multi_dof_joint_state.joint_names.empty();
+  // robotStateMsgToRobotState succeeds when the joint_state section converts even if the multi-DOF section does not,
+  // so check the multi-DOF arrays here as well.
+  const bool base_multi_dof_malformed =
+      base_state.multi_dof_joint_state.joint_names.size() != base_state.multi_dof_joint_state.transforms.size();
+  if (!base_state_is_empty && (base_multi_dof_malformed || !moveit::core::robotStateMsgToRobotState(base_state, rs)))
+  {
+    RCLCPP_ERROR(moveit::getLogger("moveit.ros.move_group.multi_state_validation_service"),
+                 "robot_state could not be converted");
+    res->valid = false;
+    return true;
+  }
   for (size_t i = 0; i < req->joint_states.size(); ++i)
   {
     // Reject malformed joint states; RobotState::setVariableValues throws on mismatched array sizes
