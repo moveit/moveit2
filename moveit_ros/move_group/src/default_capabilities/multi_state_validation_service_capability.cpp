@@ -53,6 +53,10 @@ bool MoveGroupMultiStateValidationService::computeService(
       RCLCPP_ERROR(moveit::getLogger("moveit.ros.move_group.multi_state_validation_service"),
                    "joint_states[%zu] does not have one value per joint name", i);
       res->valid = false;
+      // Do not report diagnostics of an earlier, valid joint state for the rejected entry
+      res->contacts.clear();
+      res->cost_sources.clear();
+      res->constraint_result.clear();
       break;
     }
 

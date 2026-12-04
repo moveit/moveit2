@@ -231,6 +231,17 @@ bool LocalPlannerComponent::initialize()
   global_solution_subscriber_ = node_->create_subscription<moveit_msgs::msg::MotionPlanResponse>(
       config_->global_solution_topic, rclcpp::SystemDefaultsQoS(),
       [this](const moveit_msgs::msg::MotionPlanResponse::ConstSharedPtr& msg) {
+        // A pending abort (rejected trajectory or cancel request) must reach the active goal before new segments are
+        // accepted; otherwise setting LOCAL_PLANNING_ACTIVE below would overwrite it. Without an active goal a stale
+        // abort is cleared by the next valid trajectory.
+        if (state_ == LocalPlannerState::ABORT && local_planning_goal_handle_ &&
+            local_planning_goal_handle_->is_active())
+        {
+          RCLCPP_WARN(node_->get_logger(),
+                      "Ignoring global trajectory while the active local planning goal is being aborted");
+          return;
+        }
+
         // Add received trajectory to internal reference trajectory
         robot_trajectory::RobotTrajectory new_trajectory(planning_scene_monitor_->getRobotModel(), msg->group_name);
         moveit::core::RobotState start_state(planning_scene_monitor_->getRobotModel());
@@ -256,7 +267,8 @@ bool LocalPlannerComponent::initialize()
 
         // Feedback is only send when the hybrid planning architecture should react to a discrete event that occurred
         // when the reference trajectory is updated
-        if (!local_planner_feedback_->feedback.empty())
+        if (!local_planner_feedback_->feedback.empty() && local_planning_goal_handle_ &&
+            local_planning_goal_handle_->is_active())
         {
           local_planning_goal_handle_->publish_feedback(local_planner_feedback_);
         }
