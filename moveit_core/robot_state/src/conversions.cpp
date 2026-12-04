@@ -67,6 +67,12 @@ bool jointStateToRobotStateImpl(const sensor_msgs::msg::JointState& joint_state,
                  joint_state.name.size(), joint_state.position.size());
     return false;
   }
+  if (!joint_state.velocity.empty() && joint_state.name.size() != joint_state.velocity.size())
+  {
+    RCLCPP_ERROR(getLogger(), "Different number of names and velocities in JointState message: %zu, %zu",
+                 joint_state.name.size(), joint_state.velocity.size());
+    return false;
+  }
 
   state.setVariableValues(joint_state);
 
@@ -487,6 +493,15 @@ bool jointTrajPointToRobotState(const trajectory_msgs::msg::JointTrajectory& tra
   if (trajectory.joint_names.empty())
   {
     RCLCPP_ERROR(getLogger(), "No joint names specified");
+    return false;
+  }
+  const trajectory_msgs::msg::JointTrajectoryPoint& point = trajectory.points[point_id];
+  const std::size_t joint_count = trajectory.joint_names.size();
+  if (point.positions.size() != joint_count || (!point.velocities.empty() && point.velocities.size() != joint_count) ||
+      (!point.accelerations.empty() && point.accelerations.size() != joint_count) ||
+      (!point.effort.empty() && point.effort.size() != joint_count))
+  {
+    RCLCPP_ERROR(getLogger(), "Trajectory point %zu does not have one value per joint name", point_id);
     return false;
   }
 

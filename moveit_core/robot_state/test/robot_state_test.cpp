@@ -34,6 +34,7 @@
 
 /* Author: Ioan Sucan */
 #include <moveit/robot_model/robot_model.hpp>
+#include <moveit/robot_state/conversions.hpp>
 #include <moveit/robot_state/robot_state.hpp>
 #include <moveit/utils/robot_model_test_utils.hpp>
 #include <urdf_parser/urdf_parser.h>
@@ -502,6 +503,45 @@ TEST_F(OneRobot, setVariableValuesRejectsMismatchedArraySizes)
   EXPECT_EQ(state.getVariablePosition("joint_c"), 0.05);
   EXPECT_NO_THROW(state.setVariableVelocities(names, { 2.0, 0.02 }));
   EXPECT_EQ(state.getVariableVelocity("joint_a"), 2.0);
+}
+
+TEST_F(OneRobot, conversionsReturnFalseOnMismatchedArraySizes)
+{
+  moveit::core::RobotState state(robot_model_);
+  state.setToDefaultValues();
+  const double joint_a_position = state.getVariablePosition("joint_a");
+
+  // JointState with more velocities than names: rejected by return value, not by an exception
+  sensor_msgs::msg::JointState joint_state;
+  joint_state.name = { "joint_a", "joint_c" };
+  joint_state.position = { 1.0, 0.05 };
+  joint_state.velocity = { 0.1, 0.2, 0.3 };
+  bool converted = true;
+  EXPECT_NO_THROW(converted = moveit::core::jointStateToRobotState(joint_state, state));
+  EXPECT_FALSE(converted);
+  EXPECT_EQ(state.getVariablePosition("joint_a"), joint_a_position);
+
+  joint_state.velocity = { 0.1, 0.2 };
+  EXPECT_TRUE(moveit::core::jointStateToRobotState(joint_state, state));
+  EXPECT_EQ(state.getVariablePosition("joint_a"), 1.0);
+
+  // JointTrajectory point with too few positions or too many accelerations: rejected by return value
+  trajectory_msgs::msg::JointTrajectory trajectory;
+  trajectory.joint_names = { "joint_a", "joint_c" };
+  trajectory.points.resize(1);
+  trajectory.points[0].positions = { 2.0 };
+  EXPECT_NO_THROW(converted = moveit::core::jointTrajPointToRobotState(trajectory, 0, state));
+  EXPECT_FALSE(converted);
+
+  trajectory.points[0].positions = { 2.0, 0.01 };
+  trajectory.points[0].accelerations = { 0.1, 0.2, 0.3 };
+  EXPECT_NO_THROW(converted = moveit::core::jointTrajPointToRobotState(trajectory, 0, state));
+  EXPECT_FALSE(converted);
+  EXPECT_EQ(state.getVariablePosition("joint_a"), 1.0);
+
+  trajectory.points[0].accelerations.clear();
+  EXPECT_TRUE(moveit::core::jointTrajPointToRobotState(trajectory, 0, state));
+  EXPECT_EQ(state.getVariablePosition("joint_a"), 2.0);
 }
 
 TEST_F(OneRobot, FK)

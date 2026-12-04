@@ -39,6 +39,7 @@
 #include <moveit/robot_state/robot_state.hpp>
 
 #include <moveit/robot_state/conversions.hpp>
+#include <moveit/exceptions/exceptions.hpp>
 
 #include <moveit_msgs/msg/constraints.hpp>
 
@@ -52,6 +53,27 @@ const auto JOIN_THREAD_TIMEOUT = std::chrono::seconds(1);
 
 // If the trajectory progress reaches more than 0.X the global goal state is considered as reached
 constexpr double PROGRESS_THRESHOLD = 0.995;
+
+// robotStateMsgToRobotState() succeeds if either the joint_state or the multi_dof_joint_state section converts, so a
+// malformed section can be skipped silently. Check each section on its own before converting.
+void validateTrajectoryStart(const moveit_msgs::msg::RobotState& trajectory_start)
+{
+  const auto& joint_state = trajectory_start.joint_state;
+  if (joint_state.name.size() != joint_state.position.size() ||
+      (!joint_state.velocity.empty() && joint_state.velocity.size() != joint_state.name.size()))
+  {
+    throw moveit::Exception("trajectory_start.joint_state has " + std::to_string(joint_state.name.size()) + " names, " +
+                            std::to_string(joint_state.position.size()) + " positions and " +
+                            std::to_string(joint_state.velocity.size()) + " velocities");
+  }
+  const auto& multi_dof_state = trajectory_start.multi_dof_joint_state;
+  if (multi_dof_state.joint_names.size() != multi_dof_state.transforms.size())
+  {
+    throw moveit::Exception("trajectory_start.multi_dof_joint_state has " +
+                            std::to_string(multi_dof_state.joint_names.size()) + " joint names but " +
+                            std::to_string(multi_dof_state.transforms.size()) + " transforms");
+  }
+}
 }  // namespace
 
 LocalPlannerComponent::LocalPlannerComponent(const rclcpp::NodeOptions& options)
@@ -214,6 +236,7 @@ bool LocalPlannerComponent::initialize()
         moveit::core::RobotState start_state(planning_scene_monitor_->getRobotModel());
         try
         {
+          validateTrajectoryStart(msg->trajectory_start);
           if (!moveit::core::robotStateMsgToRobotState(msg->trajectory_start, start_state))
           {
             throw moveit::Exception("Invalid trajectory_start in global trajectory");
@@ -222,7 +245,11 @@ bool LocalPlannerComponent::initialize()
         }
         catch (const std::exception& e)
         {
-          RCLCPP_ERROR(node_->get_logger(), "Ignoring invalid global trajectory: %s", e.what());
+          // Do not keep following a reference trajectory that the global planner meant to replace, and do not leave a
+          // local planning goal waiting for a trajectory that will never arrive. The ABORT state aborts the active
+          // local planning goal, or the next one if none is active yet, so the action client always gets a result.
+          RCLCPP_ERROR(node_->get_logger(), "Rejected invalid global trajectory, aborting local planning: %s", e.what());
+          state_ = LocalPlannerState::ABORT;
           return;
         }
         *local_planner_feedback_ = trajectory_operator_instance_->addTrajectorySegment(new_trajectory);

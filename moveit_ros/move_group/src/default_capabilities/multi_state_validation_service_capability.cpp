@@ -3,6 +3,7 @@
 #include <moveit/move_group/capability_names.hpp>
 #include <moveit/moveit_cpp/moveit_cpp.hpp>
 #include <moveit/robot_state/conversions.hpp>
+#include <moveit/utils/logger.hpp>
 #include <moveit/utils/message_checks.hpp>
 
 namespace move_group
@@ -29,8 +30,19 @@ bool MoveGroupMultiStateValidationService::computeService(
   moveit::core::robotStateMsgToRobotState(req->robot_state, rs);
   for (size_t i = 0; i < req->joint_states.size(); ++i)
   {
+    // Reject malformed joint states; RobotState::setVariableValues throws on mismatched array sizes
+    const sensor_msgs::msg::JointState& joint_state = req->joint_states[i];
+    if ((!joint_state.position.empty() && joint_state.position.size() != joint_state.name.size()) ||
+        (!joint_state.velocity.empty() && joint_state.velocity.size() != joint_state.name.size()))
+    {
+      RCLCPP_ERROR(moveit::getLogger("moveit.ros.move_group.multi_state_validation_service"),
+                   "joint_states[%zu] does not have one value per joint name", i);
+      res->valid = false;
+      break;
+    }
+
     // Update robot state with next set of joint states
-    rs.setVariableValues(req->joint_states[i]);
+    rs.setVariableValues(joint_state);
 
     // Check validity of given joint state
     res->valid = isStateValid(ls, rs, req->group_name, req->constraints, res->contacts, res->cost_sources,
