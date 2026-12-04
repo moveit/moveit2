@@ -214,7 +214,10 @@ bool LocalPlannerComponent::initialize()
         moveit::core::RobotState start_state(planning_scene_monitor_->getRobotModel());
         try
         {
-          moveit::core::robotStateMsgToRobotState(msg->trajectory_start, start_state);
+          if (!moveit::core::robotStateMsgToRobotState(msg->trajectory_start, start_state))
+          {
+            throw moveit::Exception("Invalid trajectory_start in global trajectory");
+          }
           new_trajectory.setRobotTrajectoryMsg(start_state, msg->trajectory);
         }
         catch (const std::exception& e)
