@@ -61,6 +61,25 @@ rclcpp::Logger getLogger()
 {
   return moveit::getLogger("moveit.core.planning_scene");
 }
+
+// Applies a state message on top of the current state for the message-based validity checks. An empty non-diff
+// message keeps the current state, as before (robotStateMsgToRobotState rejects it without changing anything). Any
+// other message that does not convert returns false so the calling check fails closed instead of evaluating a state
+// that differs from the requested one.
+bool applyStateMsgForCheck(const moveit::core::Transforms& transforms, const moveit_msgs::msg::RobotState& state_msg,
+                           moveit::core::RobotState& state)
+{
+  if (!state_msg.is_diff && state_msg.joint_state.name.empty() && state_msg.multi_dof_joint_state.joint_names.empty())
+  {
+    return true;
+  }
+  if (moveit::core::robotStateMsgToRobotState(transforms, state_msg, state))
+  {
+    return true;
+  }
+  RCLCPP_ERROR(getLogger(), "Robot state message could not be converted; treating the check as failed");
+  return false;
+}
 }  // namespace
 
 const std::string PlanningScene::OCTOMAP_NS = "<octomap>";
@@ -2204,7 +2223,10 @@ bool PlanningScene::isStateColliding(const moveit_msgs::msg::RobotState& state, 
                                      bool verbose) const
 {
   moveit::core::RobotState s(getCurrentState());
-  moveit::core::robotStateMsgToRobotState(getTransforms(), state, s);
+  if (!applyStateMsgForCheck(getTransforms(), state, s))
+  {
+    return true;  // fail closed: report a collision
+  }
   return isStateColliding(s, group, verbose);
 }
 
@@ -2235,7 +2257,10 @@ bool PlanningScene::isStateFeasible(const moveit_msgs::msg::RobotState& state, b
   if (state_feasibility_)
   {
     moveit::core::RobotState s(getCurrentState());
-    moveit::core::robotStateMsgToRobotState(getTransforms(), state, s);
+    if (!applyStateMsgForCheck(getTransforms(), state, s))
+    {
+      return false;
+    }
     return state_feasibility_(s, verbose);
   }
   return true;
@@ -2252,7 +2277,10 @@ bool PlanningScene::isStateConstrained(const moveit_msgs::msg::RobotState& state
                                        const moveit_msgs::msg::Constraints& constr, bool verbose) const
 {
   moveit::core::RobotState s(getCurrentState());
-  moveit::core::robotStateMsgToRobotState(getTransforms(), state, s);
+  if (!applyStateMsgForCheck(getTransforms(), state, s))
+  {
+    return false;
+  }
   return isStateConstrained(s, constr, verbose);
 }
 
@@ -2276,7 +2304,10 @@ bool PlanningScene::isStateConstrained(const moveit_msgs::msg::RobotState& state
                                        const kinematic_constraints::KinematicConstraintSet& constr, bool verbose) const
 {
   moveit::core::RobotState s(getCurrentState());
-  moveit::core::robotStateMsgToRobotState(getTransforms(), state, s);
+  if (!applyStateMsgForCheck(getTransforms(), state, s))
+  {
+    return false;
+  }
   return isStateConstrained(s, constr, verbose);
 }
 
@@ -2302,7 +2333,10 @@ bool PlanningScene::isStateValid(const moveit_msgs::msg::RobotState& state, cons
                                  const std::string& group, bool verbose) const
 {
   moveit::core::RobotState s(getCurrentState());
-  moveit::core::robotStateMsgToRobotState(getTransforms(), state, s);
+  if (!applyStateMsgForCheck(getTransforms(), state, s))
+  {
+    return false;
+  }
   return isStateValid(s, constr, group, verbose);
 }
 
@@ -2363,7 +2397,10 @@ bool PlanningScene::isPathValid(const moveit_msgs::msg::RobotState& start_state,
 {
   robot_trajectory::RobotTrajectory t(getRobotModel(), group);
   moveit::core::RobotState start(getCurrentState());
-  moveit::core::robotStateMsgToRobotState(getTransforms(), start_state, start);
+  if (!applyStateMsgForCheck(getTransforms(), start_state, start))
+  {
+    return false;
+  }
   t.setRobotTrajectoryMsg(start, trajectory);
   return isPathValid(t, path_constraints, goal_constraints, group, verbose, invalid_index);
 }

@@ -591,6 +591,37 @@ TEST(PlanningScene, RobotStateDiffBug)
   }
 }
 
+TEST(PlanningScene, MessageChecksFailClosedOnUnconvertibleState)
+{
+  auto robot_model = moveit::core::loadTestingRobotModel("panda");
+  auto ps = std::make_shared<planning_scene::PlanningScene>(robot_model);
+  ps->setStateFeasibilityPredicate([](const moveit::core::RobotState& /*state*/, bool /*verbose*/) { return true; });
+  const moveit_msgs::msg::Constraints no_constraints;
+
+  // GIVEN an empty, non-diff state message THEN the checks evaluate the current state as before
+  const moveit_msgs::msg::RobotState empty_state;
+  EXPECT_EQ(ps->isStateColliding(empty_state, "panda_arm"), ps->isStateColliding(ps->getCurrentState(), "panda_arm"));
+  EXPECT_EQ(ps->isStateValid(empty_state, "panda_arm"), ps->isStateValid(ps->getCurrentState(), "panda_arm"));
+
+  // GIVEN a state message whose joint_state cannot be converted (more velocities than names)
+  moveit_msgs::msg::RobotState bad_state;
+  bad_state.joint_state.name = { "panda_joint1" };
+  bad_state.joint_state.position = { 0.0 };
+  bad_state.joint_state.velocity = { 0.1, 0.2 };
+
+  // THEN every message-based check fails closed instead of evaluating the current state
+  EXPECT_TRUE(ps->isStateColliding(bad_state, "panda_arm"));
+  EXPECT_FALSE(ps->isStateFeasible(bad_state));
+  EXPECT_FALSE(ps->isStateConstrained(bad_state, no_constraints));
+  EXPECT_FALSE(ps->isStateValid(bad_state, "panda_arm"));
+  EXPECT_FALSE(ps->isPathValid(bad_state, moveit_msgs::msg::RobotTrajectory(), "panda_arm"));
+
+  // GIVEN the same message with matching arrays THEN the checks evaluate it normally
+  bad_state.joint_state.velocity = { 0.1 };
+  EXPECT_TRUE(ps->isStateFeasible(bad_state));
+  EXPECT_TRUE(ps->isStateConstrained(bad_state, no_constraints));
+}
+
 TEST(PlanningScene, UpdateACMAfterObjectRemoval)
 {
   auto robot_model = moveit::core::loadTestingRobotModel("panda");
