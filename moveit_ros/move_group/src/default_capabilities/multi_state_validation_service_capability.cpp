@@ -27,16 +27,20 @@ bool MoveGroupMultiStateValidationService::computeService(
 {
   planning_scene_monitor::LockedPlanningSceneRO ls(context_->planning_scene_monitor_);
   moveit::core::RobotState rs = ls->getCurrentState();
-  // An empty, non-diff base state keeps the current state (robotStateMsgToRobotState rejects it without changes).
-  // Any other base state must convert, otherwise the joint states below would be validated against the wrong base.
+  // Reject a base state with mismatched array sizes first, so an empty-looking message (no names, but stray values or
+  // transforms) is not mistaken for an empty one. A genuinely empty, non-diff base state keeps the current state
+  // (robotStateMsgToRobotState rejects it without changes); any other base state must convert, otherwise the joint
+  // states below would be validated against the wrong base.
   const moveit_msgs::msg::RobotState& base_state = req->robot_state;
-  const bool base_state_is_empty = !base_state.is_diff && base_state.joint_state.name.empty() &&
-                                   base_state.multi_dof_joint_state.joint_names.empty();
-  // robotStateMsgToRobotState succeeds when the joint_state section converts even if the multi-DOF section does not,
-  // so check the multi-DOF arrays here as well.
-  const bool base_multi_dof_malformed =
-      base_state.multi_dof_joint_state.joint_names.size() != base_state.multi_dof_joint_state.transforms.size();
-  if (!base_state_is_empty && (base_multi_dof_malformed || !moveit::core::robotStateMsgToRobotState(base_state, rs)))
+  const sensor_msgs::msg::JointState& base_joint_state = base_state.joint_state;
+  const sensor_msgs::msg::MultiDOFJointState& base_multi_dof = base_state.multi_dof_joint_state;
+  const bool base_state_malformed =
+      base_joint_state.name.size() != base_joint_state.position.size() ||
+      (!base_joint_state.velocity.empty() && base_joint_state.velocity.size() != base_joint_state.name.size()) ||
+      base_multi_dof.joint_names.size() != base_multi_dof.transforms.size();
+  const bool base_state_is_empty =
+      !base_state.is_diff && base_joint_state.name.empty() && base_multi_dof.joint_names.empty();
+  if (base_state_malformed || (!base_state_is_empty && !moveit::core::robotStateMsgToRobotState(base_state, rs)))
   {
     RCLCPP_ERROR(moveit::getLogger("moveit.ros.move_group.multi_state_validation_service"),
                  "robot_state could not be converted");
