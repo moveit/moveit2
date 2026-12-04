@@ -212,8 +212,16 @@ bool LocalPlannerComponent::initialize()
         // Add received trajectory to internal reference trajectory
         robot_trajectory::RobotTrajectory new_trajectory(planning_scene_monitor_->getRobotModel(), msg->group_name);
         moveit::core::RobotState start_state(planning_scene_monitor_->getRobotModel());
-        moveit::core::robotStateMsgToRobotState(msg->trajectory_start, start_state);
-        new_trajectory.setRobotTrajectoryMsg(start_state, msg->trajectory);
+        try
+        {
+          moveit::core::robotStateMsgToRobotState(msg->trajectory_start, start_state);
+          new_trajectory.setRobotTrajectoryMsg(start_state, msg->trajectory);
+        }
+        catch (const std::exception& e)
+        {
+          RCLCPP_ERROR(node_->get_logger(), "Ignoring invalid global trajectory: %s", e.what());
+          return;
+        }
         *local_planner_feedback_ = trajectory_operator_instance_->addTrajectorySegment(new_trajectory);
 
         // Feedback is only send when the hybrid planning architecture should react to a discrete event that occurred

@@ -37,6 +37,7 @@
 #include <math.h>
 #include <moveit/robot_trajectory/robot_trajectory.hpp>
 #include <moveit/robot_state/conversions.hpp>
+#include <moveit/exceptions/exceptions.hpp>
 #include <rclcpp/duration.hpp>
 #include <rclcpp/logger.hpp>
 #include <rclcpp/logging.hpp>
@@ -486,7 +487,19 @@ RobotTrajectory& RobotTrajectory::setRobotTrajectoryMsg(const moveit::core::Robo
     }
     if (trajectory.multi_dof_joint_trajectory.points.size() > i)
     {
-      for (std::size_t j = 0; j < trajectory.multi_dof_joint_trajectory.joint_names.size(); ++j)
+      const auto& point = trajectory.multi_dof_joint_trajectory.points[i];
+      const std::size_t joint_count = trajectory.multi_dof_joint_trajectory.joint_names.size();
+      if (point.transforms.size() != joint_count ||
+          (!point.velocities.empty() && point.velocities.size() != joint_count) ||
+          (!point.accelerations.empty() && point.accelerations.size() != joint_count))
+      {
+        throw moveit::Exception("setRobotTrajectoryMsg: multi-DOF trajectory point " + std::to_string(i) + " has " +
+                                std::to_string(point.transforms.size()) + " transforms, " +
+                                std::to_string(point.velocities.size()) + " velocities and " +
+                                std::to_string(point.accelerations.size()) + " accelerations for " +
+                                std::to_string(joint_count) + " joints");
+      }
+      for (std::size_t j = 0; j < joint_count; ++j)
       {
         const auto& joint_name = trajectory.multi_dof_joint_trajectory.joint_names[j];
         Eigen::Isometry3d t = tf2::transformToEigen(trajectory.multi_dof_joint_trajectory.points[i].transforms[j]);

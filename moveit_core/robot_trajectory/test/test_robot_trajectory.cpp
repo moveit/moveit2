@@ -34,6 +34,7 @@
 
 /* Author: Ioan Sucan */
 
+#include <moveit/exceptions/exceptions.hpp>
 #include <moveit/robot_model/robot_model.hpp>
 #include <moveit/robot_state/robot_state.hpp>
 #include <moveit/robot_trajectory/robot_trajectory.hpp>
@@ -806,6 +807,77 @@ TEST_F(OneRobot, SetMultiDofTrajectory)
   // THEN accelerations should be set correctly in the RobotTrajectory waypoints
   EXPECT_EQ(wp.getVariableAcceleration("base_joint/x"), 0.04);
   EXPECT_EQ(wp.getVariableAcceleration("base_joint/y"), 0.05);
+}
+
+TEST_F(OneRobot, SetTrajectoryMsgRejectsMismatchedJointArrays)
+{
+  robot_trajectory::RobotTrajectory trajectory(robot_model_);
+  moveit_msgs::msg::RobotTrajectory trajectory_msg;
+  trajectory_msg.joint_trajectory.joint_names = { "panda_joint0", "panda_joint1" };
+  trajectory_msg.joint_trajectory.points.resize(1);
+
+  // GIVEN fewer positions than joint names THEN the message is rejected
+  trajectory_msg.joint_trajectory.points[0].positions = { 0.1 };
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN empty positions THEN the message is rejected
+  trajectory_msg.joint_trajectory.points[0].positions.clear();
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN more positions than joint names THEN the message is rejected
+  trajectory_msg.joint_trajectory.points[0].positions = { 0.1, 0.01, 0.2 };
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN matching positions but mismatched velocities THEN the message is rejected
+  trajectory_msg.joint_trajectory.points[0].positions = { 0.1, 0.01 };
+  trajectory_msg.joint_trajectory.points[0].velocities = { 0.1 };
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN an unknown joint name THEN the message is rejected
+  trajectory_msg.joint_trajectory.points[0].velocities.clear();
+  trajectory_msg.joint_trajectory.joint_names = { "not_a_joint", "panda_joint1" };
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN matching arrays THEN the message is accepted
+  trajectory_msg.joint_trajectory.joint_names = { "panda_joint0", "panda_joint1" };
+  EXPECT_NO_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg));
+  ASSERT_EQ(trajectory.getWayPointCount(), 1u);
+  EXPECT_EQ(trajectory.getWayPoint(0).getVariablePosition("panda_joint0"), 0.1);
+  EXPECT_EQ(trajectory.getWayPoint(0).getVariablePosition("panda_joint1"), 0.01);
+}
+
+TEST_F(OneRobot, SetMultiDofTrajectoryMsgRejectsMismatchedArrays)
+{
+  robot_trajectory::RobotTrajectory trajectory(robot_model_);
+  moveit_msgs::msg::RobotTrajectory trajectory_msg;
+  auto& multi_dof = trajectory_msg.multi_dof_joint_trajectory;
+  multi_dof.joint_names = { "base_joint" };
+  multi_dof.points.resize(1);
+
+  // GIVEN no transforms for the joint THEN the message is rejected
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN more transforms than joint names THEN the message is rejected
+  multi_dof.points[0].transforms.resize(2);
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN matching transforms but too few velocities THEN the message is rejected
+  multi_dof.joint_names = { "base_joint", "base_joint" };
+  multi_dof.points[0].velocities.resize(1);
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN matching transforms but too few accelerations THEN the message is rejected
+  multi_dof.points[0].velocities.clear();
+  multi_dof.points[0].accelerations.resize(1);
+  EXPECT_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg), moveit::Exception);
+
+  // GIVEN matching arrays THEN the message is accepted
+  multi_dof.joint_names = { "base_joint" };
+  multi_dof.points[0].transforms.resize(1);
+  multi_dof.points[0].transforms[0].translation.x = 0.01;
+  multi_dof.points[0].accelerations.clear();
+  EXPECT_NO_THROW(trajectory.setRobotTrajectoryMsg(*robot_state_, trajectory_msg));
+  EXPECT_EQ(trajectory.getWayPoint(0).getVariablePosition("base_joint/x"), 0.01);
 }
 int main(int argc, char** argv)
 {

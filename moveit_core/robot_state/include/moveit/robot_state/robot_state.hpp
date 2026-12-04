@@ -179,8 +179,8 @@ public:
   void setVariablePositions(const std::map<std::string, double>& variable_map,
                             std::vector<std::string>& missing_variables);
 
-  /** \brief Set the positions of a set of variables. If unknown variable names are specified, an exception is thrown.
-      Additionally, \e missing_variables is filled with the names of the variables that are not set. */
+  /** \brief Set the positions of a set of variables. If unknown variable names are specified, or if
+      \e variable_names and \e variable_position differ in size, an exception is thrown. */
   void setVariablePositions(const std::vector<std::string>& variable_names,
                             const std::vector<double>& variable_position);
 
@@ -273,8 +273,8 @@ public:
   void setVariableVelocities(const std::map<std::string, double>& variable_map,
                              std::vector<std::string>& missing_variables);
 
-  /** \brief Set the velocities of a set of variables. If unknown variable names are specified, an exception is thrown.
-   */
+  /** \brief Set the velocities of a set of variables. If unknown variable names are specified, or if
+      \e variable_names and \e variable_velocity differ in size, an exception is thrown. */
   void setVariableVelocities(const std::vector<std::string>& variable_names,
                              const std::vector<double>& variable_velocity);
 
@@ -372,8 +372,8 @@ public:
   void setVariableAccelerations(const std::map<std::string, double>& variable_map,
                                 std::vector<std::string>& missing_variables);
 
-  /** \brief Set the accelerations of a set of variables. If unknown variable names are specified, an exception is
-   * thrown. */
+  /** \brief Set the accelerations of a set of variables. If unknown variable names are specified, or if
+      \e variable_names and \e variable_acceleration differ in size, an exception is thrown. */
   void setVariableAccelerations(const std::vector<std::string>& variable_names,
                                 const std::vector<double>& variable_acceleration);
 
@@ -464,7 +464,8 @@ public:
       Additionally, \e missing_variables is filled with the names of the variables that are not set. */
   void setVariableEffort(const std::map<std::string, double>& variable_map, std::vector<std::string>& missing_variables);
 
-  /** \brief Set the effort of a set of variables. If unknown variable names are specified, an exception is thrown. */
+  /** \brief Set the effort of a set of variables. If unknown variable names are specified, or if
+      \e variable_names and \e variable_effort differ in size, an exception is thrown. */
   void setVariableEffort(const std::vector<std::string>& variable_names,
                          const std::vector<double>& variable_acceleration);
 

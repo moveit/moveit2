@@ -61,6 +61,16 @@ rclcpp::Logger getLogger()
 {
   return moveit::getLogger("moveit.core.robot_state");
 }
+
+void checkVariableArraySizes(const char* function_name, const std::vector<std::string>& variable_names,
+                             const std::vector<double>& variable_values)
+{
+  if (variable_names.size() != variable_values.size())
+  {
+    throw Exception(std::string(function_name) + ": " + std::to_string(variable_names.size()) + " variable names but " +
+                    std::to_string(variable_values.size()) + " values");
+  }
+}
 }  // namespace
 
 RobotState::RobotState(const RobotModelConstPtr& robot_model)
@@ -395,6 +405,7 @@ void RobotState::setVariablePositions(const std::map<std::string, double>& varia
 void RobotState::setVariablePositions(const std::vector<std::string>& variable_names,
                                       const std::vector<double>& variable_position)
 {
+  checkVariableArraySizes("setVariablePositions", variable_names, variable_position);
   for (std::size_t i = 0; i < variable_names.size(); ++i)
   {
     const int index = robot_model_->getVariableIndex(variable_names[i]);
@@ -422,8 +433,8 @@ void RobotState::setVariableVelocities(const std::map<std::string, double>& vari
 void RobotState::setVariableVelocities(const std::vector<std::string>& variable_names,
                                        const std::vector<double>& variable_velocity)
 {
+  checkVariableArraySizes("setVariableVelocities", variable_names, variable_velocity);
   markVelocity();
-  assert(variable_names.size() == variable_velocity.size());
   for (std::size_t i = 0; i < variable_names.size(); ++i)
     velocity_[robot_model_->getVariableIndex(variable_names[i])] = variable_velocity[i];
 }
@@ -445,8 +456,8 @@ void RobotState::setVariableAccelerations(const std::map<std::string, double>& v
 void RobotState::setVariableAccelerations(const std::vector<std::string>& variable_names,
                                           const std::vector<double>& variable_acceleration)
 {
+  checkVariableArraySizes("setVariableAccelerations", variable_names, variable_acceleration);
   markAcceleration();
-  assert(variable_names.size() == variable_acceleration.size());
   for (std::size_t i = 0; i < variable_names.size(); ++i)
     effort_or_acceleration_[robot_model_->getVariableIndex(variable_names[i])] = variable_acceleration[i];
 }
@@ -468,8 +479,8 @@ void RobotState::setVariableEffort(const std::map<std::string, double>& variable
 void RobotState::setVariableEffort(const std::vector<std::string>& variable_names,
                                    const std::vector<double>& variable_effort)
 {
+  checkVariableArraySizes("setVariableEffort", variable_names, variable_effort);
   markEffort();
-  assert(variable_names.size() == variable_effort.size());
   for (std::size_t i = 0; i < variable_names.size(); ++i)
     effort_or_acceleration_[robot_model_->getVariableIndex(variable_names[i])] = variable_effort[i];
 }

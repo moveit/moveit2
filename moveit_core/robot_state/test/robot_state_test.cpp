@@ -470,6 +470,40 @@ TEST_F(OneRobot, setToDefaultValues)
   EXPECT_EQ(state.getVariableAcceleration("joint_a"), joint_a_default_acceleration);
 }
 
+TEST_F(OneRobot, setVariableValuesRejectsMismatchedArraySizes)
+{
+  moveit::core::RobotState state(robot_model_);
+  state.setToDefaultValues();
+  const double joint_a_position = state.getVariablePosition("joint_a");
+  const std::vector<std::string> names = { "joint_a", "joint_c" };
+
+  // Fewer values than names would read out of bounds
+  EXPECT_THROW(state.setVariablePositions(names, { 1.0 }), moveit::Exception);
+  EXPECT_THROW(state.setVariablePositions(names, {}), moveit::Exception);
+  EXPECT_THROW(state.setVariableVelocities(names, { 1.0 }), moveit::Exception);
+  EXPECT_THROW(state.setVariableAccelerations(names, { 1.0 }), moveit::Exception);
+  EXPECT_THROW(state.setVariableEffort(names, { 1.0 }), moveit::Exception);
+
+  // More values than names indicates misaligned input and is rejected too
+  EXPECT_THROW(state.setVariablePositions(names, { 1.0, 0.05, 2.0 }), moveit::Exception);
+  EXPECT_THROW(state.setVariableVelocities(names, { 1.0, 0.05, 2.0 }), moveit::Exception);
+  EXPECT_THROW(state.setVariableAccelerations(names, { 1.0, 0.05, 2.0 }), moveit::Exception);
+  EXPECT_THROW(state.setVariableEffort(names, { 1.0, 0.05, 2.0 }), moveit::Exception);
+
+  // A rejected call leaves the state unchanged
+  EXPECT_EQ(state.getVariablePosition("joint_a"), joint_a_position);
+
+  // Unknown variable names still throw
+  EXPECT_THROW(state.setVariablePositions({ "not_a_joint" }, { 1.0 }), moveit::Exception);
+
+  // Matching sizes are accepted
+  EXPECT_NO_THROW(state.setVariablePositions(names, { 1.0, 0.05 }));
+  EXPECT_EQ(state.getVariablePosition("joint_a"), 1.0);
+  EXPECT_EQ(state.getVariablePosition("joint_c"), 0.05);
+  EXPECT_NO_THROW(state.setVariableVelocities(names, { 2.0, 0.02 }));
+  EXPECT_EQ(state.getVariableVelocity("joint_a"), 2.0);
+}
+
 TEST_F(OneRobot, FK)
 {
   moveit::core::RobotModelConstPtr model = robot_model_;
