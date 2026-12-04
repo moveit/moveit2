@@ -802,6 +802,35 @@ bool TrajectoryExecutionManager::distributeTrajectory(const moveit_msgs::msg::Ro
     }
   }
 
+  // Reject malformed trajectories before indexing joint-value arrays by the bijection below:
+  // validate() only checks the first point, so a later point carrying fewer values than its
+  // joint_names would make bijection[k] read out of bounds.
+  const std::size_t single_dof_count = trajectory.joint_trajectory.joint_names.size();
+  for (const auto& point : trajectory.joint_trajectory.points)
+  {
+    if ((!point.positions.empty() && point.positions.size() < single_dof_count) ||
+        (!point.velocities.empty() && point.velocities.size() < single_dof_count) ||
+        (!point.accelerations.empty() && point.accelerations.size() < single_dof_count) ||
+        (!point.effort.empty() && point.effort.size() < single_dof_count))
+    {
+      RCLCPP_ERROR(logger_, "Invalid trajectory: a joint_trajectory point has fewer values than its %zu joint_names",
+                   single_dof_count);
+      return false;
+    }
+  }
+  const std::size_t multi_dof_count = trajectory.multi_dof_joint_trajectory.joint_names.size();
+  for (const auto& point : trajectory.multi_dof_joint_trajectory.points)
+  {
+    if (point.transforms.size() < multi_dof_count)
+    {
+      RCLCPP_ERROR(logger_,
+                   "Invalid trajectory: a multi_dof_joint_trajectory point has fewer transforms than its %zu "
+                   "joint_names",
+                   multi_dof_count);
+      return false;
+    }
+  }
+
   for (std::size_t i = 0; i < controllers.size(); ++i)
   {
     std::map<std::string, ControllerInformation>::iterator it = known_controllers_.find(controllers[i]);
