@@ -34,6 +34,7 @@
 
 /* Author: Mark Moll */
 
+#include <cstdint>
 #include <numeric>
 #include <filesystem>
 #include <fstream>
@@ -98,46 +99,76 @@ void IKCache::initializeCache(const std::string& robot_id, const std::string& gr
     // read cache
     std::ifstream cache_file(cache_file_name_, std::ios_base::binary | std::ios_base::in);
     cache_file.read(reinterpret_cast<char*>(&last_saved_cache_size_), sizeof(unsigned int));
-    unsigned int num_dofs;
+    unsigned int num_dofs = 0;
     cache_file.read(reinterpret_cast<char*>(&num_dofs), sizeof(unsigned int));
-    unsigned int num_tips;
+    unsigned int num_tips = 0;
     cache_file.read(reinterpret_cast<char*>(&num_tips), sizeof(unsigned int));
 
-    RCLCPP_INFO(getLogger(), "Found %d IK solutions for a %d-dof system with %d end effectors in %s",
-                last_saved_cache_size_, num_dofs, num_tips, cache_file_name_.string().c_str());
+    // Compute the record size in 64-bit arithmetic so that corruption- or attacker-controlled
+    // header fields cannot overflow a 32-bit size and under-allocate the read buffer.
+    const std::size_t position_size = 3 * sizeof(tf2Scalar);
+    const std::size_t orientation_size = 4 * sizeof(tf2Scalar);
+    const std::size_t pose_size = position_size + orientation_size;
+    const std::size_t config_size = static_cast<std::size_t>(num_dofs) * sizeof(double);
+    const std::size_t offset_conf = pose_size * static_cast<std::size_t>(num_tips);
+    const std::size_t bufsize = offset_conf + config_size;
 
-    unsigned int position_size = 3 * sizeof(tf2Scalar);
-    unsigned int orientation_size = 4 * sizeof(tf2Scalar);
-    unsigned int pose_size = position_size + orientation_size;
-    unsigned int config_size = num_dofs * sizeof(double);
-    unsigned int offset_conf = pose_size * num_tips;
-    unsigned int bufsize = offset_conf + config_size;
-    char* buffer = new char[bufsize];
-    IKEntry entry;
-    entry.first.resize(num_tips);
-    entry.second.resize(num_dofs);
-    ik_cache_.reserve(last_saved_cache_size_);
+    // Bound the advertised entry count and record size by what the file actually holds, so that a
+    // corrupt header cannot drive a huge allocation or a read past the end of the file.
+    const std::size_t header_size = 3 * sizeof(unsigned int);
+    const std::uintmax_t file_size = std::filesystem::file_size(cache_file_name_);
+    const std::uintmax_t payload = (file_size > header_size) ? (file_size - header_size) : 0;
 
-    for (unsigned i = 0; i < last_saved_cache_size_; ++i)
+    if (!cache_file || bufsize == 0 || bufsize > payload)
     {
-      unsigned int j = 0;
-      cache_file.read(buffer, bufsize);
-      for (auto& pose : entry.first)
-      {
-        memcpy(&pose.position[0], buffer + j * pose_size, position_size);
-        memcpy(&pose.orientation[0], buffer + j * pose_size + position_size, orientation_size);
-        ++j;
-      }
-      memcpy(&entry.second[0], buffer + offset_conf, config_size);
-      ik_cache_.push_back(entry);
+      RCLCPP_ERROR(getLogger(), "IK cache file %s has an invalid or truncated header; ignoring it",
+                   cache_file_name_.string().c_str());
+      last_saved_cache_size_ = 0;
     }
-    RCLCPP_INFO(getLogger(), "freeing buffer");
-    delete[] buffer;
-    RCLCPP_INFO(getLogger(), "freed buffer");
-    std::vector<IKEntry*> ik_entry_ptrs(last_saved_cache_size_);
-    for (unsigned int i = 0; i < last_saved_cache_size_; ++i)
-      ik_entry_ptrs[i] = &ik_cache_[i];
-    ik_nn_.add(ik_entry_ptrs);
+    else
+    {
+      const std::size_t max_entries = static_cast<std::size_t>(payload / bufsize);
+      if (last_saved_cache_size_ > max_entries)
+      {
+        RCLCPP_WARN(getLogger(), "IK cache file %s claims %u entries but only has room for %zu; truncating",
+                    cache_file_name_.string().c_str(), last_saved_cache_size_, max_entries);
+        last_saved_cache_size_ = max_entries;
+      }
+
+      RCLCPP_INFO(getLogger(), "Found %d IK solutions for a %d-dof system with %d end effectors in %s",
+                  last_saved_cache_size_, num_dofs, num_tips, cache_file_name_.string().c_str());
+
+      std::vector<char> buffer(bufsize);
+      IKEntry entry;
+      entry.first.resize(num_tips);
+      entry.second.resize(num_dofs);
+      ik_cache_.reserve(last_saved_cache_size_);
+
+      for (unsigned i = 0; i < last_saved_cache_size_; ++i)
+      {
+        unsigned int j = 0;
+        cache_file.read(buffer.data(), bufsize);
+        if (!cache_file)
+        {
+          RCLCPP_ERROR(getLogger(), "IK cache file %s ended unexpectedly after %u of %u entries; ignoring the rest",
+                       cache_file_name_.string().c_str(), i, last_saved_cache_size_);
+          break;
+        }
+        for (auto& pose : entry.first)
+        {
+          memcpy(&pose.position[0], buffer.data() + j * pose_size, position_size);
+          memcpy(&pose.orientation[0], buffer.data() + j * pose_size + position_size, orientation_size);
+          ++j;
+        }
+        memcpy(&entry.second[0], buffer.data() + offset_conf, config_size);
+        ik_cache_.push_back(entry);
+      }
+
+      std::vector<IKEntry*> ik_entry_ptrs(ik_cache_.size());
+      for (unsigned int i = 0; i < ik_cache_.size(); ++i)
+        ik_entry_ptrs[i] = &ik_cache_[i];
+      ik_nn_.add(ik_entry_ptrs);
+    }
   }
 
   num_joints_ = num_joints;
