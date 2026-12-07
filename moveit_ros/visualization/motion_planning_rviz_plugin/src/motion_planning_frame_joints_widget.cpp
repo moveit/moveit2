@@ -474,7 +474,8 @@ void ProgressBarDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 
       // Text Label
       painter->setPen(Qt::white);
-      painter->drawText(option.rect, style_option.displayAlignment, style_option.text);
+      // Inset the label so it does not touch the cell border
+      painter->drawText(option.rect.adjusted(4, 0, -4, 0), style_option.displayAlignment, style_option.text);
       painter->restore();
 #endif  // __APPLE__
       return;
