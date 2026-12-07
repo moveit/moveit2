@@ -39,6 +39,7 @@
 
 #include "ui_motion_planning_rviz_plugin_frame_joints.h"
 #include <QPainter>
+#include <algorithm>
 #include <QSlider>
 #include <QEvent>
 #include <QMouseEvent>
@@ -440,13 +441,19 @@ void ProgressBarDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
       style->drawControl(QStyle::CE_ProgressBar, &opt, painter);
 #else
       // Use Manual Drawing Fix for known delegate bug
-      const double progress_fraction = (value - min) / (max - min);
+      // Clamp to [0, 1]: a robot state may hold a position outside its bounds, and a zero-width
+      // range would divide by zero, so the fill never leaves the cell.
+      const double range = max - min;
+      const double progress_fraction = range > 0.0 ? std::clamp((value - min) / range, 0.0, 1.0) : 0.0;
       const int bar_width = static_cast<int>(option.rect.width() * progress_fraction);
 
-      // Color Definitions
+      // Color Definitions (white label: 12.8:1 on the track, 5.3:1 on the fill)
       const QColor TRACK_COLOR = QColor(50, 50, 50);
-      const QColor CHUNK_COLOR = QColor(38, 166, 154);
+      const QColor CHUNK_COLOR = QColor(0, 121, 107);
       const QColor BORDER_COLOR = QColor(100, 100, 100);
+
+      // A delegate must hand the painter back unchanged; it is reused for the next cell.
+      painter->save();
 
       const QRect inner_rect = option.rect.adjusted(1, 1, -1, -1);
 
@@ -468,6 +475,7 @@ void ProgressBarDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
       // Text Label
       painter->setPen(Qt::white);
       painter->drawText(option.rect, style_option.displayAlignment, style_option.text);
+      painter->restore();
 #endif  // __APPLE__
       return;
     }
