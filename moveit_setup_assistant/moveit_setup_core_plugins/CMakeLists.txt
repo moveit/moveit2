@@ -8,6 +8,8 @@ moveit_package()
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_ros REQUIRED)
 find_package(ament_index_cpp REQUIRED)
+# Find Qt version matching the one used by rviz
+moveit_find_qt_for_rviz()
 find_package(moveit_ros_visualization REQUIRED)
 find_package(moveit_setup_framework REQUIRED)
 find_package(pluginlib REQUIRED)
@@ -19,11 +21,6 @@ find_package(urdf REQUIRED)
 set(CMAKE_AUTOMOC ON)
 add_definitions(-DQT_NO_KEYWORDS)
 
-qt5_wrap_cpp(
-  MOC_FILES include/moveit_setup_core_plugins/start_screen_widget.hpp
-  include/moveit_setup_core_plugins/configuration_files_widget.hpp
-  include/moveit_setup_core_plugins/author_information_widget.hpp)
-
 add_library(
   ${PROJECT_NAME}
   src/start_screen.cpp
@@ -32,19 +29,21 @@ add_library(
   src/configuration_files_widget.cpp
   src/author_information.cpp
   src/author_information_widget.cpp
-  ${MOC_FILES})
+  include/moveit_setup_core_plugins/start_screen_widget.hpp
+  include/moveit_setup_core_plugins/configuration_files_widget.hpp
+  include/moveit_setup_core_plugins/author_information_widget.hpp)
 target_include_directories(
   ${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
                          $<INSTALL_INTERFACE:include/moveit_setup_core_plugins>)
-ament_target_dependencies(
+target_link_libraries(
   ${PROJECT_NAME}
-  ament_index_cpp
-  moveit_ros_visualization
-  moveit_setup_framework
-  pluginlib
-  rclcpp
-  srdfdom
-  urdf)
+  ament_index_cpp::ament_index_cpp
+  moveit_ros_visualization::moveit_ros_visualization
+  moveit_setup_framework::moveit_setup_framework
+  pluginlib::pluginlib
+  rclcpp::rclcpp
+  srdfdom::srdfdom
+  urdf::urdf)
 
 install(
   TARGETS moveit_setup_core_plugins
