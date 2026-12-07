@@ -428,23 +428,23 @@ void ProgressBarDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
       const double min = bounds.x();
       const double max = bounds.y();
 
+      // Clamp to [0, 1]: a robot state may hold a position outside its bounds. A zero-width range
+      // would divide by zero (and make the int conversion below undefined), so it shows as empty.
+      const double range = max - min;
+      const double progress_fraction = range > 0.0 ? std::clamp((value - min) / range, 0.0, 1.0) : 0.0;
+
+#ifndef __APPLE__
       QStyleOptionProgressBar opt;
       opt.rect = option.rect;
       opt.minimum = 0;
       opt.maximum = 1000;
-      opt.progress = 1000. * (value - min) / (max - min);
+      opt.progress = static_cast<int>(1000. * progress_fraction);
       opt.text = style_option.text;
       opt.textAlignment = style_option.displayAlignment;
       opt.textVisible = true;
-
-#ifndef __APPLE__
       style->drawControl(QStyle::CE_ProgressBar, &opt, painter);
 #else
       // Use Manual Drawing Fix for known delegate bug
-      // Clamp to [0, 1]: a robot state may hold a position outside its bounds, and a zero-width
-      // range would divide by zero, so the fill never leaves the cell.
-      const double range = max - min;
-      const double progress_fraction = range > 0.0 ? std::clamp((value - min) / range, 0.0, 1.0) : 0.0;
       const int bar_width = static_cast<int>(option.rect.width() * progress_fraction);
 
       // Color Definitions (white label: 12.8:1 on the track, 5.3:1 on the fill)
