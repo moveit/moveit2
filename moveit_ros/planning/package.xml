@@ -45,6 +45,7 @@
   <depend>tf2_ros</depend>
   <depend>tf2</depend>
   <depend>urdf</depend>
+  <exec_depend>libfmt</exec_depend> <!-- waiting for https://github.com/ros/rosdistro/pull/56061 -->
 
   <build_export_depend>eigen</build_export_depend>
 

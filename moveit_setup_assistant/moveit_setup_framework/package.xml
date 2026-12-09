@@ -23,6 +23,7 @@
   <depend>rviz_rendering</depend>
   <depend>srdfdom</depend>
   <depend>urdf</depend>
+  <exec_depend>libfmt</exec_depend> <!-- waiting for https://github.com/ros/rosdistro/pull/56061 -->
 
   <build_export_depend>fmt</build_export_depend>
 
