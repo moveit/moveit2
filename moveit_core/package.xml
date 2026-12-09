@@ -79,17 +79,8 @@
   <exec_depend>libboost-thread</exec_depend>
   <exec_depend>libfcl</exec_depend>
 
-  <build_export_depend>assimp</build_export_depend>
   <build_export_depend>bullet</build_export_depend>
   <build_export_depend>eigen</build_export_depend>
-  <build_export_depend>libboost-chrono-dev</build_export_depend>
-  <build_export_depend>libboost-date-time-dev</build_export_depend>
-  <build_export_depend>libboost-dev</build_export_depend>
-  <build_export_depend>libboost-iostreams-dev</build_export_depend>
-  <build_export_depend>libboost-program-options-dev</build_export_depend>
-  <build_export_depend>libboost-regex-dev</build_export_depend>
-  <build_export_depend>libboost-serialization-dev</build_export_depend>
-  <build_export_depend>libboost-thread-dev</build_export_depend>
   <build_export_depend>libfcl-dev</build_export_depend>
   <build_export_depend>liboctomap-dev</build_export_depend>
 

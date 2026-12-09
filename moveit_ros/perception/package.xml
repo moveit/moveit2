@@ -45,9 +45,7 @@
   <depend>moveit_ros_occupancy_map_monitor</depend>
   <depend>moveit_ros_planning</depend>
 
-  <build_export_depend>glut</build_export_depend>
   <build_export_depend>libglew-dev</build_export_depend>
-  <build_export_depend>libomp-dev</build_export_depend>
   <build_export_depend>opengl</build_export_depend>
 
   <!-- <test_depend>ament_cmake_gtest</test_depend> -->
