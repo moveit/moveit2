@@ -26,29 +26,30 @@
   <buildtool_depend>eigen3_cmake_module</buildtool_depend>
   <buildtool_export_depend>eigen3_cmake_module</buildtool_export_depend>
 
+  <build_depend>assimp</build_depend>
+  <build_depend>bullet</build_depend>
+  <build_depend>eigen</build_depend>
+  <build_depend>libboost-chrono-dev</build_depend>
+  <build_depend>libboost-date-time-dev</build_depend>
+  <build_depend>libboost-dev</build_depend>
+  <build_depend>libboost-iostreams-dev</build_depend>
+  <build_depend>libboost-program-options-dev</build_depend>
+  <build_depend>libboost-regex-dev</build_depend>
+  <build_depend>libboost-serialization-dev</build_depend>
+  <build_depend>libboost-thread-dev</build_depend>
+  <build_depend>libfcl-dev</build_depend>
+  <build_depend>liboctomap-dev</build_depend>
+
   <depend>angles</depend>
-  <depend>assimp</depend>
-  <depend>libboost-dev</depend>
-  <depend>libboost-chrono-dev</depend>
-  <depend>libboost-date-time-dev</depend>
-  <depend>libboost-iostreams-dev</depend>
-  <depend>libboost-program-options-dev</depend>
-  <depend>libboost-regex-dev</depend>
-  <depend>libboost-serialization-dev</depend>
-  <depend>libboost-thread-dev</depend>
-  <depend>bullet</depend>
   <depend>common_interfaces</depend>
-  <depend>eigen</depend>
   <depend>eigen_stl_containers</depend>
   <depend>generate_parameter_library</depend>
   <depend>geometric_shapes</depend>
   <depend>geometry_msgs</depend>
   <depend>google_benchmark_vendor</depend>
   <depend>kdl_parser</depend>
-  <depend>libfcl-dev</depend>
   <depend>moveit_common</depend>
   <depend>moveit_msgs</depend>
-  <depend>liboctomap-dev</depend>
   <depend>octomap_msgs</depend>
   <depend>osqp_vendor</depend>
   <depend>pluginlib</depend>
@@ -69,6 +70,28 @@
   <depend>urdfdom</depend>
   <depend>urdfdom_headers</depend>
   <depend>visualization_msgs</depend>
+  <exec_depend>libboost-chrono</exec_depend>
+  <exec_depend>libboost-date-time</exec_depend>
+  <exec_depend>libboost-iostreams</exec_depend>
+  <exec_depend>libboost-program-options</exec_depend>
+  <exec_depend>libboost-regex</exec_depend>
+  <exec_depend>libboost-serialization</exec_depend>
+  <exec_depend>libboost-thread</exec_depend>
+  <exec_depend>libfcl</exec_depend>
+
+  <build_export_depend>assimp</build_export_depend>
+  <build_export_depend>bullet</build_export_depend>
+  <build_export_depend>eigen</build_export_depend>
+  <build_export_depend>libboost-chrono-dev</build_export_depend>
+  <build_export_depend>libboost-date-time-dev</build_export_depend>
+  <build_export_depend>libboost-dev</build_export_depend>
+  <build_export_depend>libboost-iostreams-dev</build_export_depend>
+  <build_export_depend>libboost-program-options-dev</build_export_depend>
+  <build_export_depend>libboost-regex-dev</build_export_depend>
+  <build_export_depend>libboost-serialization-dev</build_export_depend>
+  <build_export_depend>libboost-thread-dev</build_export_depend>
+  <build_export_depend>libfcl-dev</build_export_depend>
+  <build_export_depend>liboctomap-dev</build_export_depend>
 
   <doc_depend>python3-sphinx-rtd-theme</doc_depend>
 

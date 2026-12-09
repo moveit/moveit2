@@ -21,9 +21,10 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <build_depend>qt-base-dev</build_depend>
+
   <depend>ament_index_cpp</depend>
   <depend>pluginlib</depend>
-  <depend>qt-base-dev</depend>
   <depend>rclcpp</depend>
   <depend>moveit_setup_framework</depend>
   <depend>moveit_setup_srdf_plugins</depend> <!-- For collision_updater executable -->
@@ -33,6 +34,8 @@
   <exec_depend>moveit_setup_app_plugins</exec_depend>
   <!-- TODO: Enable once https://github.com/moveit/moveit2/issues/1262 is resolved -->
   <!-- <exec_depend>moveit_setup_simulation</exec_depend>  -->
+
+  <build_export_depend>qt-base-dev</build_export_depend>
 
   <test_depend>moveit_resources_panda_moveit_config</test_depend>
   <test_depend>ament_cmake_gtest</test_depend>

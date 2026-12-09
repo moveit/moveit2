@@ -17,6 +17,9 @@
   <author email="isucan@google.com">Ioan Sucan</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <build_depend>libomp-dev</build_depend>
+
   <depend>moveit_common</depend>
 
   <depend>moveit_core</depend>
@@ -26,8 +29,9 @@
   <depend>rclcpp</depend>
   <depend>tf2_eigen</depend>
   <depend>tf2_ros</depend>
-  <depend>libomp-dev</depend>
   <depend version_gte="1.11.2">pluginlib</depend>
+
+  <build_export_depend>libomp-dev</build_export_depend>
 
   <test_depend>moveit_resources_pr2_description</test_depend>
   <test_depend>moveit_resources_fanuc_moveit_config</test_depend>

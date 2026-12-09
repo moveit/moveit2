@@ -20,6 +20,8 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <build_depend>fmt</build_depend>
+
   <depend>moveit_common</depend>
   <depend>moveit_core</depend>
   <depend>moveit_ros_occupancy_map_monitor</depend>
@@ -31,9 +33,10 @@
   <depend>tf2</depend>
   <depend>tf2_geometry_msgs</depend>
   <depend>tf2_ros</depend>
-  <depend>fmt</depend>
 
   <exec_depend>moveit_kinematics</exec_depend>
+
+  <build_export_depend>fmt</build_export_depend>
 
   <test_depend>moveit_resources_fanuc_moveit_config</test_depend>
   <test_depend>ament_cmake_gtest</test_depend>
