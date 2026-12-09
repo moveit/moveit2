@@ -22,13 +22,15 @@
   <author email="robot.moveit@gmail.com">Sachin Chitta</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <build_depend>eigen</build_depend>
+
   <depend>moveit_common</depend>
 
   <depend>moveit_core</depend>
   <depend>class_loader</depend>
   <depend>pluginlib</depend>
   <depend>generate_parameter_library</depend>
-  <depend>eigen</depend>
   <depend>tf2</depend>
   <depend>tf2_kdl</depend>
   <depend>orocos_kdl_vendor</depend>
@@ -39,6 +41,8 @@
   <!-- some requirements of ikfast scripts -->
   <exec_depend>urdfdom</exec_depend> <!-- provides check_urdf -->
   <exec_depend>python3-lxml</exec_depend>
+
+  <build_export_depend>eigen</build_export_depend>
 
   <test_depend>moveit_resources_fanuc_description</test_depend>
   <test_depend>moveit_resources_fanuc_moveit_config</test_depend>
