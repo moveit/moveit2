@@ -45,6 +45,8 @@
 #include <string>
 #include <unordered_map>
 
+// Jazzy uses Boost 1.83 by default.
+// Revisit this fallback when Jazzy reaches EOL.
 #if BOOST_VERSION >= 108400
 #include <boost/unordered/unordered_flat_map.hpp>
 #endif
@@ -254,6 +256,8 @@ public:
 private:
   // Boost prior to 1.84 had a bug with unordered_flat_map.
   // See https://github.com/boostorg/unordered/issues/205
+  // Jazzy uses Boost 1.83 by default.
+  // Revisit this fallback when Jazzy reaches EOL.
 #if BOOST_VERSION >= 108400
   template <typename K, typename V>
   using HashMap = boost::unordered_flat_map<K, V>;
