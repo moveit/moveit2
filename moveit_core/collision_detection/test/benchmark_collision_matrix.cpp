@@ -52,6 +52,7 @@ constexpr std::size_t NUM_QUERIES = 4096;  // random pairs cycled through per be
 std::vector<std::string> makeNames(std::size_t n)
 {
   std::vector<std::string> names;
+  names.reserve(n);
   for (std::size_t i = 0; i < n; ++i)
     names.push_back("panda_link" + std::to_string(i) + "_collision");
   return names;
@@ -62,8 +63,10 @@ AllowedCollisionMatrix makeMatrix(const std::vector<std::string>& names)
 {
   AllowedCollisionMatrix acm;
   for (std::size_t i = 0; i < names.size(); ++i)
+  {
     for (std::size_t j = i; j < names.size(); ++j)
       acm.setEntry(names[i], names[j], (i + j) % 3 == 0);
+  }
   return acm;
 }
 
@@ -72,13 +75,14 @@ std::vector<std::pair<std::size_t, std::size_t>> makeQueries(std::size_t n_names
   std::mt19937 gen(42);
   std::uniform_int_distribution<std::size_t> dist(0, n_names - 1);
   std::vector<std::pair<std::size_t, std::size_t>> q;
+  q.reserve(NUM_QUERIES);
   for (std::size_t i = 0; i < NUM_QUERIES; ++i)
     q.emplace_back(dist(gen), dist(gen));
   return q;
 }
 
 // Pair present in the matrix.
-void BM_GetAllowedCollision_Hit(benchmark::State& state)
+void acmGetAllowedCollisionHit(benchmark::State& state)
 {
   const auto names = makeNames(MATRIX_SIZE);
   const auto acm = makeMatrix(names);
@@ -93,10 +97,10 @@ void BM_GetAllowedCollision_Hit(benchmark::State& state)
   }
   state.SetItemsProcessed(state.iterations());
 }
-BENCHMARK(BM_GetAllowedCollision_Hit);
+BENCHMARK(acmGetAllowedCollisionHit);
 
 // First name not in the matrix (e.g. a world object): fails after the outer lookup.
-void BM_GetAllowedCollision_MissOuter(benchmark::State& state)
+void acmGetAllowedCollisionMissOuter(benchmark::State& state)
 {
   const auto names = makeNames(MATRIX_SIZE);
   const auto acm = makeMatrix(names);
@@ -111,10 +115,10 @@ void BM_GetAllowedCollision_MissOuter(benchmark::State& state)
   }
   state.SetItemsProcessed(state.iterations());
 }
-BENCHMARK(BM_GetAllowedCollision_MissOuter);
+BENCHMARK(acmGetAllowedCollisionMissOuter);
 
 // First name present, second not: fails after the inner lookup.
-void BM_GetAllowedCollision_MissInner(benchmark::State& state)
+void acmGetAllowedCollisionMissInner(benchmark::State& state)
 {
   const auto names = makeNames(MATRIX_SIZE);
   const auto acm = makeMatrix(names);
@@ -129,9 +133,9 @@ void BM_GetAllowedCollision_MissInner(benchmark::State& state)
   }
   state.SetItemsProcessed(state.iterations());
 }
-BENCHMARK(BM_GetAllowedCollision_MissInner);
+BENCHMARK(acmGetAllowedCollisionMissInner);
 
-void BM_GetEntry(benchmark::State& state)
+void acmGetEntry(benchmark::State& state)
 {
   const auto names = makeNames(MATRIX_SIZE);
   const auto acm = makeMatrix(names);
@@ -145,9 +149,9 @@ void BM_GetEntry(benchmark::State& state)
   }
   state.SetItemsProcessed(state.iterations());
 }
-BENCHMARK(BM_GetEntry);
+BENCHMARK(acmGetEntry);
 
-void BM_Build(benchmark::State& state)
+void acmBuild(benchmark::State& state)
 {
   const auto names = makeNames(MATRIX_SIZE);
   for (auto _ : state)
@@ -156,9 +160,9 @@ void BM_Build(benchmark::State& state)
     benchmark::DoNotOptimize(acm);
   }
 }
-BENCHMARK(BM_Build);
+BENCHMARK(acmBuild);
 
-void BM_GetAllEntryNames(benchmark::State& state)
+void acmGetAllEntryNames(benchmark::State& state)
 {
   const auto names = makeNames(MATRIX_SIZE);
   const auto acm = makeMatrix(names);
@@ -169,6 +173,6 @@ void BM_GetAllEntryNames(benchmark::State& state)
     benchmark::DoNotOptimize(out);
   }
 }
-BENCHMARK(BM_GetAllEntryNames);
+BENCHMARK(acmGetAllEntryNames);
 
 }  // namespace

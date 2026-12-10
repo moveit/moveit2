@@ -242,14 +242,14 @@ void AllowedCollisionMatrix::setEntry(const std::vector<std::string>& names1, co
 
 void AllowedCollisionMatrix::setEntry(const std::string& name, const bool allowed)
 {
-  std::vector<std::string> knownEntries;
-  knownEntries.reserve(entries_.size());
-  std::transform(entries_.begin(), entries_.end(), std::back_inserter(knownEntries),
+  std::vector<std::string> known_entries;
+  known_entries.reserve(entries_.size());
+  std::transform(entries_.begin(), entries_.end(), std::back_inserter(known_entries),
                  [](const auto& kv) { return kv.first; });
-  for (const std::string& otherName : knownEntries)
+  for (const std::string& other_name : known_entries)
   {
-    if (name != otherName)
-      setEntry(name, otherName, allowed);
+    if (name != other_name)
+      setEntry(name, other_name, allowed);
   }
 }
 

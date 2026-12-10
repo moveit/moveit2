@@ -82,6 +82,7 @@ TEST(AllowedCollisionMatrix, SetEntryNewNameAgainstAllExisting)
   for (std::size_t n = 2; n <= 20; ++n)
   {
     std::vector<std::string> names;
+    names.reserve(n);
     for (std::size_t i = 0; i < n; ++i)
       names.push_back(linkName(i));
     collision_detection::AllowedCollisionMatrix acm(names, false);
