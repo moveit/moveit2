@@ -36,13 +36,20 @@
 
 #pragma once
 
+#include <boost/version.hpp>
 #include <moveit/collision_detection/collision_common.hpp>
 #include <moveit/macros/class_forward.hpp>
 #include <moveit_msgs/msg/allowed_collision_matrix.hpp>
 #include <iostream>
 #include <vector>
 #include <string>
-#include <map>
+#include <unordered_map>
+
+// Jazzy uses Boost 1.83 by default.
+// Revisit this fallback when Jazzy reaches EOL.
+#if BOOST_VERSION >= 108400
+#include <boost/unordered/unordered_flat_map.hpp>
+#endif
 
 namespace collision_detection
 {
@@ -247,13 +254,25 @@ public:
   void print(std::ostream& out) const;
 
 private:
+  // Boost prior to 1.84 had a bug with unordered_flat_map.
+  // See https://github.com/boostorg/unordered/issues/205
+  // Jazzy uses Boost 1.83 by default.
+  // Revisit this fallback when Jazzy reaches EOL.
+#if BOOST_VERSION >= 108400
+  template <typename K, typename V>
+  using HashMap = boost::unordered_flat_map<K, V>;
+#else
+  template <typename K, typename V>
+  using HashMap = std::unordered_map<K, V>;
+#endif
+
   bool getDefaultEntry(const std::string& name1, const std::string& name2,
                        AllowedCollision::Type& allowed_collision) const;
 
-  std::map<std::string, std::map<std::string, AllowedCollision::Type> > entries_;
-  std::map<std::string, std::map<std::string, DecideContactFn> > allowed_contacts_;
+  HashMap<std::string, HashMap<std::string, AllowedCollision::Type> > entries_;
+  HashMap<std::string, HashMap<std::string, DecideContactFn> > allowed_contacts_;
 
-  std::map<std::string, AllowedCollision::Type> default_entries_;
-  std::map<std::string, DecideContactFn> default_allowed_contacts_;
+  HashMap<std::string, AllowedCollision::Type> default_entries_;
+  HashMap<std::string, DecideContactFn> default_allowed_contacts_;
 };
 }  // namespace collision_detection

@@ -18,6 +18,7 @@ generate_export_header(moveit_collision_detection)
 
 target_link_libraries(
   moveit_collision_detection
+  Boost::headers
   eigen_stl_containers::eigen_stl_containers
   pluginlib::pluginlib
   rclcpp::rclcpp
@@ -43,6 +44,8 @@ target_link_libraries(moveit_collision_detection moveit_robot_state
 
 # unit tests
 if(BUILD_TESTING)
+  find_package(ament_cmake_google_benchmark REQUIRED)
+
   if(WIN32)
     # TODO add window paths
   else()
@@ -63,6 +66,15 @@ if(BUILD_TESTING)
                   "${APPEND_LIBRARY_DIRS}")
   target_link_libraries(test_all_valid moveit_collision_detection
                         moveit_robot_model)
+
+  ament_add_gtest(test_acm test/test_acm.cpp APPEND_LIBRARY_DIRS
+                  "${APPEND_LIBRARY_DIRS}")
+  target_link_libraries(test_acm moveit_collision_detection)
+
+  ament_add_google_benchmark(collision_detection_benchmark
+                             test/benchmark_collision_matrix.cpp)
+  target_link_libraries(collision_detection_benchmark
+                        moveit_collision_detection)
 endif()
 
 install(DIRECTORY include/ DESTINATION include/moveit_core)
