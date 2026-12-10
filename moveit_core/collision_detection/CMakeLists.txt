@@ -18,6 +18,7 @@ generate_export_header(moveit_collision_detection)
 
 target_link_libraries(
   moveit_collision_detection
+  Boost::headers
   eigen_stl_containers::eigen_stl_containers
   pluginlib::pluginlib
   rclcpp::rclcpp

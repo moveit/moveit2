@@ -36,6 +36,8 @@
 
 #pragma once
 
+#include <boost/version.hpp>
+#include <boost/unordered/unordered_flat_map.hpp>
 #include <moveit/collision_detection/collision_common.hpp>
 #include <moveit/macros/class_forward.hpp>
 #include <moveit_msgs/msg/allowed_collision_matrix.hpp>
@@ -247,13 +249,23 @@ public:
   void print(std::ostream& out) const;
 
 private:
+  // Boost prior to 1.84 had a bug with unordered_flat_map.
+  // See https://github.com/boostorg/unordered/issues/205
+#if BOOST_VERION >= 108400
+  template <typename K, typename V>
+  using HashMap = boost::unordered_flat_map<K, V>;
+#else
+  template <typename K, typename V>
+  using HashMap = std::unordered_map<K, V>;
+#endif
+
   bool getDefaultEntry(const std::string& name1, const std::string& name2,
                        AllowedCollision::Type& allowed_collision) const;
 
-  std::unordered_map<std::string, std::unordered_map<std::string, AllowedCollision::Type> > entries_;
-  std::unordered_map<std::string, std::unordered_map<std::string, DecideContactFn> > allowed_contacts_;
+  HashMap<std::string, HashMap<std::string, AllowedCollision::Type> > entries_;
+  HashMap<std::string, HashMap<std::string, DecideContactFn> > allowed_contacts_;
 
-  std::unordered_map<std::string, AllowedCollision::Type> default_entries_;
-  std::unordered_map<std::string, DecideContactFn> default_allowed_contacts_;
+  HashMap<std::string, AllowedCollision::Type> default_entries_;
+  HashMap<std::string, DecideContactFn> default_allowed_contacts_;
 };
 }  // namespace collision_detection
