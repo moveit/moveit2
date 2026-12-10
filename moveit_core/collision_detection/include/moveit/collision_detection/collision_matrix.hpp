@@ -37,7 +37,6 @@
 #pragma once
 
 #include <boost/version.hpp>
-#include <boost/unordered/unordered_flat_map.hpp>
 #include <moveit/collision_detection/collision_common.hpp>
 #include <moveit/macros/class_forward.hpp>
 #include <moveit_msgs/msg/allowed_collision_matrix.hpp>
@@ -45,6 +44,10 @@
 #include <vector>
 #include <string>
 #include <unordered_map>
+
+#if BOOST_VERSION >= 108400
+#include <boost/unordered/unordered_flat_map.hpp>
+#endif
 
 namespace collision_detection
 {
@@ -251,7 +254,7 @@ public:
 private:
   // Boost prior to 1.84 had a bug with unordered_flat_map.
   // See https://github.com/boostorg/unordered/issues/205
-#if BOOST_VERION >= 108400
+#if BOOST_VERSION >= 108400
   template <typename K, typename V>
   using HashMap = boost::unordered_flat_map<K, V>;
 #else
