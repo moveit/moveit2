@@ -696,6 +696,9 @@ void Trajectory::integrateBackward(std::list<TrajectoryStep>& start_trajectory, 
   double slope;
   assert(start1->path_pos_ <= path_pos);
 
+  const std::list<std::pair<double, bool>> switching_points = path_.getSwitchingPoints();
+  std::list<std::pair<double, bool>>::const_reverse_iterator previous_discontinuity = switching_points.rbegin();
+
   while (start1 != start_trajectory.begin() || path_pos >= 0.0)
   {
     if (start1->path_pos_ <= path_pos)
@@ -703,7 +706,28 @@ void Trajectory::integrateBackward(std::list<TrajectoryStep>& start_trajectory, 
       trajectory.push_front(TrajectoryStep(path_pos, path_vel));
       path_vel -= time_step_ * acceleration;
       path_pos -= time_step_ * 0.5 * (path_vel + trajectory.front().path_vel_);
-      acceleration = getMinMaxPathAcceleration(path_pos, path_vel, false);
+
+      // A step must not cross a path segment boundary, because its acceleration was chosen for the segment at its
+      // end. Otherwise the curvature of the segment it reaches into can push the joint accelerations over the limits.
+      // integrateForward() does the same for forward steps.
+      while (previous_discontinuity != switching_points.rend() &&
+             (previous_discontinuity->first >= trajectory.front().path_pos_ - EPS || !previous_discontinuity->second))
+      {
+        ++previous_discontinuity;
+      }
+      if (previous_discontinuity != switching_points.rend() && path_pos < previous_discontinuity->first + EPS)
+      {
+        const TrajectoryStep& end = trajectory.front();
+        path_vel = end.path_vel_ + (previous_discontinuity->first - end.path_pos_) * (path_vel - end.path_vel_) /
+                                       (path_pos - end.path_pos_);
+        path_pos = previous_discontinuity->first;
+        // At the boundary itself the path reports the later segment; the next step covers the earlier one.
+        acceleration = getMinMaxPathAcceleration(path_pos - EPS, path_vel, false);
+      }
+      else
+      {
+        acceleration = getMinMaxPathAcceleration(path_pos, path_vel, false);
+      }
       slope = (trajectory.front().path_vel_ - path_vel) / (trajectory.front().path_pos_ - path_pos);
 
       if (path_vel < 0.0)
