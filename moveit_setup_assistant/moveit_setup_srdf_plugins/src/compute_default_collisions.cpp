@@ -471,7 +471,7 @@ unsigned int disableAlwaysInCollision(planning_scene::PlanningScene& scene, Link
 {
   // Trial count variables
   static const unsigned int SMALL_TRIAL_COUNT = 200;
-  static const unsigned int SMALL_TRIAL_LIMIT =
+  const unsigned int small_trial_limit =
       static_cast<unsigned int>(static_cast<double>(SMALL_TRIAL_COUNT) * min_collision_faction);
 
   bool done = false;
@@ -516,7 +516,7 @@ unsigned int disableAlwaysInCollision(planning_scene::PlanningScene& scene, Link
          it != collision_count.end(); ++it)
     {
       // Disable these two links permanently
-      if (it->second > SMALL_TRIAL_LIMIT)
+      if (it->second >= small_trial_limit)
       {
         num_disabled += setLinkPair(it->first.first, it->first.second, ALWAYS, link_pairs);
 
