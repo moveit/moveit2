@@ -61,9 +61,9 @@ planning_scene::PlanningScenePtr makeScene(bool collide_on_both_sides)
   builder.addChain("spacer_link->slider_link", "prismatic");
   builder.addCollisionBox("base_link", { 0.1, 0.1, 0.1 }, poseAt(0, 0));
   builder.addCollisionBox("spacer_link", { 0.1, 0.1, 0.1 }, poseAt(0, 5));
-  builder.addCollisionBox("slider_link", { 4.0, 0.1, 0.1 }, poseAt(2.050001, 0));
+  builder.addCollisionBox("slider_link", { 4.0, 0.1, 0.1 }, poseAt(2.05000001, 0));
   if (collide_on_both_sides)
-    builder.addCollisionBox("slider_link", { 4.0, 0.1, 0.1 }, poseAt(-2.050001, 0));
+    builder.addCollisionBox("slider_link", { 4.0, 0.1, 0.1 }, poseAt(-2.05000001, 0));
   return std::make_shared<planning_scene::PlanningScene>(builder.build());
 }
 
