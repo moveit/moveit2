@@ -111,6 +111,13 @@ bool MoveGroupCartesianPathService::computeService(
     if (link_name.empty() && !jmg->getLinkModelNames().empty())
       link_name = jmg->getLinkModelNames().back();
 
+    const moveit::core::LinkModel* link_model = start_state.getLinkModel(link_name);
+    if (!link_model)
+    {
+      res->error_code.val = moveit_msgs::msg::MoveItErrorCodes::INVALID_LINK_NAME;
+      return true;
+    }
+
     bool ok = true;
     EigenSTL::vector_Isometry3d waypoints(req->waypoints.size());
     const std::string& default_frame = context_->planning_scene_monitor_->getRobotModel()->getModelFrame();
@@ -184,8 +191,8 @@ bool MoveGroupCartesianPathService::computeService(
           }
           std::vector<moveit::core::RobotStatePtr> traj;
           res->fraction = moveit::core::CartesianInterpolator::computeCartesianPath(
-              &start_state, jmg, traj, start_state.getLinkModel(link_name), waypoints, global_frame,
-              moveit::core::MaxEEFStep(req->max_step), moveit::core::CartesianPrecision{}, constraint_fn);
+              &start_state, jmg, traj, link_model, waypoints, global_frame, moveit::core::MaxEEFStep(req->max_step),
+              moveit::core::CartesianPrecision{}, constraint_fn);
           moveit::core::robotStateToRobotStateMsg(start_state, res->start_state);
 
           robot_trajectory::RobotTrajectory rt(context_->planning_scene_monitor_->getRobotModel(), req->group_name);

@@ -37,6 +37,7 @@
 */
 
 #include <gtest/gtest.h>
+#include <moveit_msgs/srv/get_cartesian_path.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include "parameter_name_list.hpp"
@@ -91,6 +92,24 @@ TEST_F(MoveGroupFixture, testParamAPI)
     }
     EXPECT_TRUE(param_exists);
   }
+}
+
+TEST_F(MoveGroupFixture, testCartesianPathUnknownLink)
+{
+  auto client = test_node_->create_client<moveit_msgs::srv::GetCartesianPath>("compute_cartesian_path");
+  // The service only appears after the planning pipelines have loaded
+  ASSERT_TRUE(client->wait_for_service(std::chrono::seconds(15)));
+
+  auto request = std::make_shared<moveit_msgs::srv::GetCartesianPath::Request>();
+  request->group_name = "panda_arm";
+  request->link_name = "unknown_link";
+  request->max_step = 0.01;
+  request->waypoints.resize(1);
+
+  auto future = client->async_send_request(request);
+  ASSERT_EQ(rclcpp::spin_until_future_complete(test_node_, future, std::chrono::seconds(5)),
+            rclcpp::FutureReturnCode::SUCCESS);
+  EXPECT_EQ(future.get()->error_code.val, moveit_msgs::msg::MoveItErrorCodes::INVALID_LINK_NAME);
 }
 
 // TODO(sjahr): Add more API tests e.g. from move_group_interface_cpp_test.cpp
