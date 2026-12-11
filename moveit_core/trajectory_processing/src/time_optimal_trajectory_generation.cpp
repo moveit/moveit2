@@ -715,7 +715,7 @@ void Trajectory::integrateBackward(std::list<TrajectoryStep>& start_trajectory, 
       {
         ++previous_discontinuity;
       }
-      if (previous_discontinuity != switching_points.rend() && path_pos < previous_discontinuity->first - EPS)
+      if (previous_discontinuity != switching_points.rend() && path_pos < previous_discontinuity->first + EPS)
       {
         const TrajectoryStep& end = trajectory.front();
         path_vel = end.path_vel_ + (previous_discontinuity->first - end.path_pos_) * (path_vel - end.path_vel_) /
