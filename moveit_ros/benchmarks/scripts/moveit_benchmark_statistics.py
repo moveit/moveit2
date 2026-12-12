@@ -206,9 +206,15 @@ def readBenchmarkLog(dbname, filenames):
         )
         # fill in fields of all_experiments
         allExperimentsValues["totaltime"] += totaltime
-        for key, limit in (("memorylimit", memorylimit), ("timelimit", timelimit)):
-            if i == 0 or limit > allExperimentsValues[key]:
-                allExperimentsValues[key] = limit
+        # A single uncapped run means the aggregate has no finite cap.
+        if i == 0 or memorylimit == -1:
+            allExperimentsValues["memorylimit"] = memorylimit
+        elif allExperimentsValues["memorylimit"] != -1:
+            allExperimentsValues["memorylimit"] = max(
+                allExperimentsValues["memorylimit"], memorylimit
+            )
+        if i == 0 or timelimit > allExperimentsValues["timelimit"]:
+            allExperimentsValues["timelimit"] = timelimit
         # copy the fields of the first file to all_experiments so that they are not empty
         if i == 0:
             allExperimentsValues["version"] = version
