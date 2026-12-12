@@ -38,6 +38,8 @@ jobs:
         -Wall -Wextra -Wwrite-strings -Wunreachable-code -Wpointer-arith -Wredundant-decls
         ${{ matrix.env.CLANG_TIDY && '-Wno-unknown-warning-option' || '' }}
       DOCKER_IMAGE: moveit/moveit2:${{ matrix.env.IMAGE }}
+      # Build in the image the "Hash packages" step pulled, so the cache keys describe the image in use
+      DOCKER_PULL: false
       UPSTREAM_WORKSPACE: >
         moveit2.repos
         $(f="moveit2_$(sed 's/-.*$//' <<< "${{ matrix.env.IMAGE }}").repos"; test -r $f && echo $f)
@@ -99,18 +101,17 @@ jobs:
 #         if: github.repository == 'moveit/moveit2'
 #         with:
 #           domain: moveit
+      # Workspace build trees link absolute paths of the image's libraries, so a cache built on
+      # another image can fail to link (e.g. after a soname bump). Key the caches on the image's
+      # installed package versions, which change exactly when such a tree can go stale.
       - uses: rhaschke/docker-run-action@main
-        name: Retrieve ROS_DISTRO from docker image
-        continue-on-error: true
-        id: rosdistro
+        name: Hash packages installed in docker image
+        id: image
         with:
           image: ${{ env.DOCKER_IMAGE }}
-          run: echo "distro=$ROS_DISTRO" >> "$GITHUB_OUTPUT"
-      - name: Get latest release date for rosdistro
-        id: rosdistro_release_date
-        uses: JafarAbdi/latest-rosdistro-release-date-action@main
-        with:
-          rosdistro: ${{ steps.rosdistro.outputs.distro }}
+          run: |
+            dpkg-query -W -f='${Package}=${Version}\n' > /tmp/packages && test -s /tmp/packages || exit 1
+            echo "packages=$(sha256sum < /tmp/packages | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Cache upstream workspace
         uses: rhaschke/cache@main
         with:
@@ -119,7 +120,7 @@ jobs:
           restore-keys: ${{ env.CACHE_PREFIX }}
         env:
           GHA_CACHE_SAVE: always
-          CACHE_PREFIX: ${{ steps.rosdistro_release_date.outputs.date }}-upstream_ws-${{ matrix.env.IMAGE }}-${{ hashFiles('moveit2*.repos', '.github/workflows/ci.yaml') }}
+          CACHE_PREFIX: upstream_ws-${{ matrix.env.IMAGE }}-${{ steps.image.outputs.packages }}-${{ hashFiles('moveit2*.repos', '.github/workflows/ci.yaml') }}
       # The target directory cache doesn't include the source directory because
       # that comes from the checkout.  See "prepare target_ws for cache" task below
       - name: Cache target workspace
@@ -134,7 +135,7 @@ jobs:
           # The variant token (ccov/tidy/default) keeps caches built with different compilers/flags
           # in separate key namespaces. Without it, the clang (clang-tidy) and gcc (deprecation/plain)
           # rolling jobs share one key and restore each other's build tree, forcing a full rebuild.
-          CACHE_PREFIX: target_ws-${{ matrix.env.IMAGE }}-${{ matrix.env.CCOV && 'ccov' || matrix.env.CLANG_TIDY && 'tidy' || 'default' }}-${{ hashFiles('**/CMakeLists.txt', '**/package.xml', '.github/workflows/ci.yaml') }}
+          CACHE_PREFIX: target_ws-${{ matrix.env.IMAGE }}-${{ matrix.env.CCOV && 'ccov' || matrix.env.CLANG_TIDY && 'tidy' || 'default' }}-${{ steps.image.outputs.packages }}-${{ hashFiles('**/CMakeLists.txt', '**/package.xml', '.github/workflows/ci.yaml') }}
       - name: Cache ccache
         uses: rhaschke/cache@main
         with:
