@@ -61,3 +61,17 @@ true; 0.1;\x20
     dump = tmp_path / "dump.sql"
     stats["saveAsMysql"](db, dump)
     assert setup in dump.read_text()
+
+    capped = tmp_path / "capped.log"
+    capped.write_text(
+        log.read_text()
+        .replace("Experiment sample", "Experiment capped")
+        .replace("-1 MB", "1024 MB")
+    )
+    for index, files in enumerate(([log, capped], [capped, log])):
+        mixed = str(tmp_path / f"mixed{index}.db")
+        stats["readBenchmarkLog"](mixed, list(map(str, files)))
+        with sqlite3.connect(mixed) as conn:
+            assert conn.execute(
+                "SELECT memorylimit FROM experiments WHERE name='all_experiments'"
+            ).fetchone() == (-1,)
