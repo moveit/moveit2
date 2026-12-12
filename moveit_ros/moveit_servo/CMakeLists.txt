@@ -6,27 +6,34 @@ find_package(moveit_common REQUIRED)
 moveit_package()
 
 set(THIS_PACKAGE_INCLUDE_DEPENDS
-    control_msgs
-    geometry_msgs
-    moveit_core
-    moveit_msgs
-    moveit_ros_planning
-    moveit_ros_planning_interface
-    pluginlib
-    rclcpp
+   # control_msgs
+   # geometry_msgs
+   # moveit_core
+   # moveit_msgs
+   #moveit_ros_planning
+   # moveit_ros_planning_interface
+   # pluginlib
+   # rclcpp
     rclcpp_components
-    realtime_tools
-    sensor_msgs
-    std_msgs
-    std_srvs
-    tf2_eigen
-    trajectory_msgs)
+   # realtime_tools
+   # sensor_msgs
+   # std_msgs
+   # std_srvs
+   # tf2_eigen
+    #trajectory_msgs
+    )
 
 find_package(ament_cmake REQUIRED)
 find_package(generate_parameter_library REQUIRED)
-foreach(dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
-  find_package(${dependency} REQUIRED)
-endforeach()
+#foreach(dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
+  #find_package(${dependency} REQUIRED)
+find_package(control_msgs REQUIRED)
+find_package(rclcpp_components REQUIRED)
+find_package(moveit_core REQUIRED)
+find_package(realtime_tools REQUIRED)
+find_package(moveit_ros_planning REQUIRED)
+find_package(std_srvs REQUIRED)
+#endforeach()
 
 include_directories(include)
 
@@ -45,46 +52,15 @@ add_library(
                               src/utils/common.cpp src/utils/command.cpp)
 set_target_properties(moveit_servo_lib_cpp PROPERTIES VERSION
                                                       "${moveit_servo_VERSION}")
-target_link_libraries(
-  moveit_servo_lib_cpp
-  moveit_servo_lib_parameters
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
+target_link_libraries(moveit_servo_lib_cpp moveit_servo_lib_parameters
+                      moveit_ros_planning::moveit_ros_planning)
 
 add_library(moveit_servo_lib_ros SHARED src/servo_node.cpp)
 set_target_properties(moveit_servo_lib_ros PROPERTIES VERSION
                                                       "${moveit_servo_VERSION}")
 target_link_libraries(
-  moveit_servo_lib_ros
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
+  moveit_servo_lib_ros moveit_servo_lib_cpp ${control_msgs_TARGETS}
+  realtime_tools::realtime_tools ${std_srvs_TARGETS})
 
 # ##############################################################################
 # Components ##
@@ -99,87 +75,21 @@ rclcpp_components_register_node(moveit_servo_lib_ros PLUGIN
 
 # Executable node for the joint jog demo
 add_executable(demo_joint_jog demos/cpp_interface/demo_joint_jog.cpp)
-target_link_libraries(
-  demo_joint_jog
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
+target_link_libraries(demo_joint_jog moveit_servo_lib_cpp)
 
 # Executable node for the twist demo
 add_executable(demo_twist demos/cpp_interface/demo_twist.cpp)
-target_link_libraries(
-  demo_twist
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
+target_link_libraries(demo_twist moveit_servo_lib_cpp)
 
 # Executable node for the pose demo
 add_executable(demo_pose demos/cpp_interface/demo_pose.cpp)
-target_link_libraries(
-  demo_pose
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
+target_link_libraries(demo_pose moveit_servo_lib_cpp)
 
 # Keyboard control example for servo
 add_executable(servo_keyboard_input demos/servo_keyboard_input.cpp)
 target_include_directories(servo_keyboard_input PUBLIC include)
-target_link_libraries(
-  servo_keyboard_input
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
+target_link_libraries(servo_keyboard_input ${control_msgs_TARGETS}
+                      moveit_core::moveit_core)
 
 # ##############################################################################
 # Install ##
@@ -189,8 +99,7 @@ target_link_libraries(
 # moveit_servo::moveit_servo to link all libraries at once.
 add_library(moveit_servo INTERFACE)
 target_link_libraries(
-  moveit_servo INTERFACE moveit_servo_lib_cpp moveit_servo_lib_ros
-                         moveit_servo_lib_parameters)
+  moveit_servo INTERFACE moveit_servo_lib_cpp moveit_servo_lib_ros)
 
 # Install Libraries
 install(
@@ -216,7 +125,7 @@ install(DIRECTORY launch DESTINATION share/moveit_servo)
 install(DIRECTORY config DESTINATION share/moveit_servo)
 
 ament_export_targets(moveit_servoTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+#ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 if(BUILD_TESTING)
 
@@ -224,48 +133,17 @@ if(BUILD_TESTING)
   find_package(ros_testing REQUIRED)
 
   ament_add_gtest_executable(moveit_servo_utils_test tests/test_utils.cpp)
-  target_link_libraries(
-    moveit_servo_utils_test
-    moveit_servo_lib_cpp
-    ${control_msgs_TARGETS}
-    ${geometry_msgs_TARGETS}
-    moveit_core::moveit_core
-    ${moveit_msgs_TARGETS}
-    moveit_ros_planning::moveit_ros_planning
-    moveit_ros_planning_interface::moveit_ros_planning_interface
-    pluginlib::pluginlib
-    rclcpp::rclcpp
-    rclcpp_components::component
-    realtime_tools::realtime_tools
-    ${sensor_msgs_TARGETS}
-    ${std_msgs_TARGETS}
-    ${std_srvs_TARGETS}
-    tf2_eigen::tf2_eigen
-    ${trajectory_msgs_TARGETS})
+  target_link_libraries(moveit_servo_utils_test moveit_servo_lib_cpp
+                        moveit_core::moveit_core)
   add_ros_test(tests/launch/servo_utils.test.py TIMEOUT 30 ARGS
                "test_binary_dir:=${CMAKE_CURRENT_BINARY_DIR}")
 
   ament_add_gtest_executable(
     moveit_servo_cpp_integration_test tests/test_integration.cpp
     tests/servo_cpp_fixture.hpp)
-  target_link_libraries(
-    moveit_servo_cpp_integration_test
-    moveit_servo_lib_cpp
-    ${control_msgs_TARGETS}
-    ${geometry_msgs_TARGETS}
-    moveit_core::moveit_core
-    ${moveit_msgs_TARGETS}
-    moveit_ros_planning::moveit_ros_planning
-    moveit_ros_planning_interface::moveit_ros_planning_interface
-    pluginlib::pluginlib
-    rclcpp::rclcpp
-    rclcpp_components::component
-    realtime_tools::realtime_tools
-    ${sensor_msgs_TARGETS}
-    ${std_msgs_TARGETS}
-    ${std_srvs_TARGETS}
-    tf2_eigen::tf2_eigen
-    ${trajectory_msgs_TARGETS})
+  target_link_libraries(moveit_servo_cpp_integration_test moveit_servo_lib_cpp
+                        moveit_core::moveit_core)
+
   add_ros_test(tests/launch/servo_cpp_integration.test.py TIMEOUT 30 ARGS
                "test_binary_dir:=${CMAKE_CURRENT_BINARY_DIR}")
 
@@ -273,22 +151,8 @@ if(BUILD_TESTING)
     moveit_servo_ros_integration_test tests/test_ros_integration.cpp
     tests/servo_ros_fixture.hpp)
   target_link_libraries(
-    moveit_servo_ros_integration_test
-    ${control_msgs_TARGETS}
-    ${geometry_msgs_TARGETS}
-    moveit_core::moveit_core
-    ${moveit_msgs_TARGETS}
-    moveit_ros_planning::moveit_ros_planning
-    moveit_ros_planning_interface::moveit_ros_planning_interface
-    pluginlib::pluginlib
-    rclcpp::rclcpp
-    rclcpp_components::component
-    realtime_tools::realtime_tools
-    ${sensor_msgs_TARGETS}
-    ${std_msgs_TARGETS}
-    ${std_srvs_TARGETS}
-    tf2_eigen::tf2_eigen
-    ${trajectory_msgs_TARGETS})
+    moveit_servo_ros_integration_test ${control_msgs_TARGETS}
+    moveit_core::moveit_core ${trajectory_msgs_TARGETS})
   add_ros_test(tests/launch/servo_ros_integration.test.py TIMEOUT 120 ARGS
                "test_binary_dir:=${CMAKE_CURRENT_BINARY_DIR}")
 

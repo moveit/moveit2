@@ -42,6 +42,21 @@ find_package(urdfdom REQUIRED)
 find_package(urdfdom_headers REQUIRED)
 find_package(visualization_msgs REQUIRED)
 
+
+if(Bullet_FOUND AND NOT TARGET Bullet::Bullet)
+  add_library(Bullet::Bullet INTERFACE IMPORTED)
+  set_target_properties(
+    Bullet::Bullet
+    PROPERTIES
+      INTERFACE_INCLUDE_DIRECTORIES "${BULLET_INCLUDE_DIRS}"
+      INTERFACE_LINK_LIBRARIES "${BULLET_LIBRARIES}"
+  )
+endif()
+
+ADD_DEFINITIONS( -DBT_USE_DOUBLE_PRECISION=1 )
+
+
+
 # Finds Boost Components
 include(ConfigExtras.cmake)
 
@@ -144,13 +159,13 @@ ament_export_targets(moveit_coreTargets HAS_LIBRARY_TARGET)
 ament_export_dependencies(
   angles
   Bullet
-  common_interfaces
+  ##common_interfaces
   eigen_stl_containers
   Eigen3
   eigen3_cmake_module
   fcl
   fmt
-  generate_parameter_library
+  ##generate_parameter_library
   geometric_shapes
   geometry_msgs
   kdl_parser
@@ -161,7 +176,7 @@ ament_export_dependencies(
   osqp
   pluginlib
   random_numbers
-  rclcpp
+  ##rclcpp
   rmw_implementation
   rsl
   ruckig
@@ -169,14 +184,15 @@ ament_export_dependencies(
   shape_msgs
   srdfdom
   std_msgs
-  tf2_eigen
+  tf2_eigen #
   tf2_geometry_msgs
   tf2_kdl
   trajectory_msgs
   urdf
   urdfdom
   urdfdom_headers
-  visualization_msgs)
+  visualization_msgs
+  )
 
 # Plugin exports
 pluginlib_export_plugin_description_file(moveit_core

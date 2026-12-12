@@ -77,8 +77,9 @@ target_link_libraries(
           moveit_ros_planning::moveit_planning_scene_monitor
           moveit_ros_planning::moveit_trajectory_execution_manager
           moveit_core::moveit_utils
-          rclcpp::rclcpp
-          moveit_py_utils)
+          #rclcpp::rclcpp
+          moveit_py_utils
+          )
 configure_build_install_location(planning)
 
 if(BUILD_TESTING)
