@@ -101,8 +101,7 @@ jobs:
         name: Run industrial_ci
         uses: ros-industrial/industrial_ci@master
       - name: Generate codecov report
-        # TODO: switch back to rhaschke/lcov-action@main once its lcov_args input is merged upstream
-        uses: nbbrooks/lcov-action@8f0278dcfede464cf72e35f38fc23e8f737020e6
+        uses: rhaschke/lcov-action@main
         if: steps.ici.outputs.target_test_results == '0'
         with:
           docker: $DOCKER_IMAGE
