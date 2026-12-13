@@ -478,7 +478,8 @@ void TrajectoryVisualization::update(std::chrono::nanoseconds wall_dt, std::chro
     if (trajectory_slider_panel_ && trajectory_slider_panel_->isVisible() && trajectory_slider_panel_->isPaused())
     {
       current_state_ = trajectory_slider_panel_->getSliderPosition();
-      current_state_time_ = displaying_trajectory_message_->getWayPointDurationFromPrevious(current_state_);
+      if (current_state_ != previous_state)
+        current_state_time_ = 0.0;
     }
     else if (current_state_ < 0)
     {  // special case indicating restart of animation
@@ -508,6 +509,13 @@ void TrajectoryVisualization::update(std::chrono::nanoseconds wall_dt, std::chro
       {
         for (; current_state_ < waypoint_count; ++current_state_)
         {
+          // If we just arrived at the last state during this update, start its 1.0 s hold from 0
+          // so carry-over time from earlier segments does not shorten or skip it.
+          if (current_state_ == waypoint_count - 1 && current_state_ != previous_state)
+          {
+            current_state_time_ = 0.0;
+            break;
+          }
           double state_duration = displaying_trajectory_message_->getWayPointDurationFromPrevious(current_state_ + 1);
           // If we are on the last state, show it for a fixed amount of time before looping.
           // getWayPointDurationFromPrevious returns 0 for the last state, so we need to handle it separately.
