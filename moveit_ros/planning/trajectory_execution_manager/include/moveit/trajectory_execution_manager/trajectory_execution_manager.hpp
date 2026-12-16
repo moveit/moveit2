@@ -98,7 +98,9 @@ public:
   /// If this function returns true, then this instance of the manager is allowed to load/unload/switch controllers
   bool isManagingControllers() const;
 
-  /// Get the instance of the controller manager used (this is the plugin instance loaded)
+  /// Get the instance of the controller manager used (this is the plugin instance loaded).
+  /// Release any copy of this pointer before this TrajectoryExecutionManager is destroyed: the destructor unloads the
+  /// plugin library, and destroying the instance afterwards calls into unloaded code.
   const moveit_controller_manager::MoveItControllerManagerPtr& getControllerManager() const;
 
   /** \brief Execute a named event (e.g., 'stop') */
@@ -227,6 +229,9 @@ public:
   /// Get the current state of waiting for the trajectory being completed.
   bool waitForTrajectoryCompletion() const;
 
+  /// Get the node the controller manager plugin creates its clients on, or nullptr if no plugin was loaded.
+  /// Release any copy of this pointer before this TrajectoryExecutionManager is destroyed: the node holds references
+  /// to objects from the plugin library, which the destructor unloads.
   rclcpp::Node::SharedPtr getControllerManagerNode()
   {
     return controller_mgr_node_;
