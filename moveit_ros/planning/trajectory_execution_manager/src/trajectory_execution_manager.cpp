@@ -218,15 +218,19 @@ void TrajectoryExecutionManager::initialize()
       EXECUTION_EVENT_TOPIC, rclcpp::ServicesQoS(),
       [this](const std_msgs::msg::String::ConstSharedPtr& event) { return receiveEvent(event); }, options);
 
-  controller_mgr_node_->get_parameter("trajectory_execution.execution_duration_monitoring",
-                                      execution_duration_monitoring_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_execution_duration_scaling",
-                                      allowed_execution_duration_scaling_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_goal_duration_margin",
-                                      allowed_goal_duration_margin_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_start_tolerance", allowed_start_tolerance_);
-  controller_mgr_node_->get_parameter("trajectory_execution.control_multi_dof_joint_variables",
-                                      control_multi_dof_joint_variables_);
+  // controller_mgr_node_ is null if no controller manager plugin was loaded
+  if (controller_mgr_node_)
+  {
+    controller_mgr_node_->get_parameter("trajectory_execution.execution_duration_monitoring",
+                                        execution_duration_monitoring_);
+    controller_mgr_node_->get_parameter("trajectory_execution.allowed_execution_duration_scaling",
+                                        allowed_execution_duration_scaling_);
+    controller_mgr_node_->get_parameter("trajectory_execution.allowed_goal_duration_margin",
+                                        allowed_goal_duration_margin_);
+    controller_mgr_node_->get_parameter("trajectory_execution.allowed_start_tolerance", allowed_start_tolerance_);
+    controller_mgr_node_->get_parameter("trajectory_execution.control_multi_dof_joint_variables",
+                                        control_multi_dof_joint_variables_);
+  }
 
   initializeAllowedStartToleranceJoints();
 
@@ -280,7 +284,8 @@ void TrajectoryExecutionManager::initialize()
     }
     return result;
   };
-  callback_handler_ = controller_mgr_node_->add_on_set_parameters_callback(controller_mgr_parameter_set_callback);
+  if (controller_mgr_node_)
+    callback_handler_ = controller_mgr_node_->add_on_set_parameters_callback(controller_mgr_parameter_set_callback);
 }
 
 void TrajectoryExecutionManager::enableExecutionDurationMonitoring(bool flag)
