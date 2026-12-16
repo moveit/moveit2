@@ -88,9 +88,7 @@ class TestGTestWaitForCompletion(unittest.TestCase):
 @launch_testing.post_shutdown_test()
 class TestGTestProcessPostShutdown(unittest.TestCase):
     # Checks if the test has been completed with acceptable exit codes (successful codes)
-    # NOTE: This test currently terminates with exit code 11 in some cases.
-    # Need to further look into this.
     def test_gtest_pass(self, proc_info, psm_gtest):
         launch_testing.asserts.assertExitCodes(
-            proc_info, process=psm_gtest, allowable_exit_codes=[0, -11]
+            proc_info, process=psm_gtest, allowable_exit_codes=[0]
         )
