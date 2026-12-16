@@ -85,6 +85,8 @@ TrajectoryExecutionManager::TrajectoryExecutionManager(const rclcpp::Node::Share
 
 TrajectoryExecutionManager::~TrajectoryExecutionManager()
 {
+  // Stop receiving execution events first: receiveEvent() runs on the outer node's executor and calls stopExecution()
+  event_topic_subscriber_.reset();
   stopExecution(true);
   if (private_executor_)
     private_executor_->cancel();
@@ -94,8 +96,6 @@ TrajectoryExecutionManager::~TrajectoryExecutionManager()
   // Release the controller manager and its node in this order
   // to prevent segfaults on shutdown.
   callback_handler_.reset();
-  if (private_executor_ && controller_mgr_node_)
-    private_executor_->remove_node(controller_mgr_node_);
   private_executor_.reset();
   controller_manager_.reset();
   controller_mgr_node_.reset();
