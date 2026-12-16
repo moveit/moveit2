@@ -190,6 +190,10 @@ void TrajectoryExecutionManager::initialize()
 
         // start executor on a different thread now
         private_executor_thread_ = std::thread([this]() { private_executor_->spin(); });
+        // The destructor's private_executor_->cancel() has no effect if spin() hasn't started yet, and spin() would
+        // then never return, so wait for it to start
+        while (!private_executor_->is_spinning() && rclcpp::ok())
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
       }
       catch (pluginlib::PluginlibException& ex)
       {
