@@ -448,6 +448,12 @@ class MoveItConfigsBuilder(ParameterBuilder):
                     if pipeline not in pipelines:
                         pipelines.append(pipeline)
 
+        if not pipelines:
+            raise RuntimeError(
+                "No planning pipelines available. Specify a non-empty list of pipelines "
+                f"or provide a *_planning.yaml file in {config_folder}."
+            )
+
         # Define default pipeline as needed
         if not default_planning_pipeline:
             if "ompl" in pipelines:
