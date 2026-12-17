@@ -26,13 +26,6 @@ set_target_properties(moveit_pointcloud_octomap_updater
 target_link_libraries(
   moveit_pointcloud_octomap_updater
   moveit_pointcloud_octomap_updater_core
-  rclcpp::rclcpp
-  moveit_core::moveit_core
-  tf2_ros::tf2_ros
-  message_filters::message_filters
-  ${sensor_msgs_TARGETS}
-  moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  tf2_geometry_msgs::tf2_geometry_msgs
   tf2::tf2
   pluginlib::pluginlib)
 
