@@ -160,6 +160,22 @@ TEST_F(PlanningSceneMonitorTest, UpdateTypes)
   TRIGGERS_UPDATE(msg, UpdateType::UPDATE_SCENE);
 }
 
+// Starting and stopping a monitor quickly used to crash or hang (#2821). The scene publishing thread published its
+// first full scene without scene_update_mutex_ while monitorDiffs() replaced scene_, so it could read a freed scene.
+// Stopping the publisher could miss the thread's wakeup, and destroying the monitor before its private executor
+// started spinning lost the executor's cancel(); either left the destructor waiting in join() forever. Each monitor
+// here starts its publisher in the constructor, calls monitorDiffs() right away, and is destroyed.
+TEST_F(PlanningSceneMonitorTest, RestartPublishingWhileSceneChanges)
+{
+  for (int i = 0; i < 100; ++i)
+  {
+    auto monitor = std::make_unique<planning_scene_monitor::PlanningSceneMonitor>(test_node_, "robot_description",
+                                                                                  "restart_publishing_test");
+    monitor->monitorDiffs(true);
+    ASSERT_NE(monitor->getPlanningScene(), nullptr);
+  }
+}
+
 // get_planning_scene must not serialise the octree while an octomap updater writes it
 TEST_F(PlanningSceneMonitorTest, GetPlanningSceneServiceWaitsForOctreeWriteLock)
 {
