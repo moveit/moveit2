@@ -70,9 +70,8 @@ target_link_libraries(
 set_target_properties(moveit_setup_assistant_updater
                       PROPERTIES OUTPUT_NAME collisions_updater PREFIX "")
 
-install(
-  TARGETS moveit_setup_assistant moveit_setup_assistant_updater
-  RUNTIME DESTINATION lib/moveit_setup_assistant)
+install(TARGETS moveit_setup_assistant moveit_setup_assistant_updater
+        RUNTIME DESTINATION lib/moveit_setup_assistant)
 install(DIRECTORY include/ DESTINATION include/moveit_setup_assistant)
 
 ament_export_include_directories(include/moveit_setup_assistant)
