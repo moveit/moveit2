@@ -14,6 +14,8 @@ jobs:
         -Wall -Wextra -Wwrite-strings -Wunreachable-code -Wpointer-arith -Wredundant-decls
       CLANG_TIDY_ARGS: --fix --fix-errors --format-style=file
       DOCKER_IMAGE: moveit/moveit2:rolling-ci
+      # Build in the image the "Hash packages" step pulled, so the cache key describes the image in use
+      DOCKER_PULL: false
       UPSTREAM_WORKSPACE: >
         moveit2.repos
         $(f="moveit2_$(sed 's/-.*$//' <<< "rolling-ci").repos"; test -r $f && echo $f)
@@ -61,11 +63,15 @@ jobs:
 #        if: github.repository == 'moveit/moveit2'
 #        with:
 #          domain: ros-planning
-      - name: Get latest release date for rosdistro
-        id: rosdistro_release_date
-        uses: JafarAbdi/latest-rosdistro-release-date-action@main
+      # Key the cache on the image's installed package versions; see the same step in ci.yaml
+      - uses: rhaschke/docker-run-action@main
+        name: Hash packages installed in docker image
+        id: image
         with:
-          rosdistro: ${{ env.ROS_DISTRO }}
+          image: ${{ env.DOCKER_IMAGE }}
+          run: |
+            dpkg-query -W -f='${Package}=${Version}\n' > /tmp/packages && test -s /tmp/packages || exit 1
+            echo "packages=$(sha256sum < /tmp/packages | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Get latest timestamp repos file has been edited
         id: repos_edit_timestamp
         uses: vatanaksoytezer/latest-file-edit-timestamp-action@main
@@ -79,7 +85,7 @@ jobs:
           restore-keys: ${{ env.CACHE_PREFIX }}
         env:
           GHA_CACHE_SAVE: always
-          CACHE_PREFIX: ${{ steps.rosdistro_release_date.outputs.date }}-upstream_ws-${{ steps.repos_edit_timestamp.outputs.timestamp }}-rolling-ci-${{ hashFiles('moveit2*.repos', '.github/workflows/ci.yaml') }}
+          CACHE_PREFIX: upstream_ws-${{ steps.repos_edit_timestamp.outputs.timestamp }}-rolling-ci-${{ steps.image.outputs.packages }}-${{ hashFiles('moveit2*.repos', '.github/workflows/ci.yaml') }}
       - name: Cache ccache
         uses: rhaschke/cache@main
         with:
