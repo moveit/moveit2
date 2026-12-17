@@ -1,0 +1,163 @@
+name: Notify Workflows Awaiting Approval
+
+on:
+  schedule:
+    # Run every hour
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview matching PRs without posting comments'
+        type: boolean
+        default: true
+      target_repo:
+        description: 'Optional owner/repo to inspect (e.g. moveit/moveit2)'
+        type: string
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: notify-awaiting-approval
+  cancel-in-progress: false
+
+jobs:
+  notify-awaiting-approval:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check open PRs for workflows awaiting approval
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const target = (context.payload.inputs?.target_repo || '').trim();
+            // Validate "owner/repo" format: two segments of letters, digits, '_', '.', or '-', separated by '/'.
+            if (target && !/^[\w.-]+\/[\w.-]+$/.test(target)) {
+              core.setFailed(`Invalid target_repo format: "${target}". Expected "owner/repo".`);
+              return;
+            }
+            const [owner, repo] = target ? target.split('/') : [context.repo.owner, context.repo.repo];
+            const rawDryRun = context.payload.inputs?.dry_run;
+            const dryRun = context.eventName === 'workflow_dispatch' && (rawDryRun === true || rawDryRun === 'true');
+            const isCrossRepo =
+              owner.toLowerCase() !== context.repo.owner.toLowerCase() ||
+              repo.toLowerCase() !== context.repo.repo.toLowerCase();
+
+            if (target && isCrossRepo && !dryRun) {
+              core.setFailed(
+                `Cross-repository target "${owner}/${repo}" is only supported when dry_run is true (GITHUB_TOKEN cannot post comments to another repository).`
+              );
+              return;
+            }
+
+            // 1. Fetch open PRs (index by head SHA)
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const prBySha = new Map();
+            for (const pr of openPRs) {
+              if (!prBySha.has(pr.head.sha)) {
+                prBySha.set(pr.head.sha, []);
+              }
+              prBySha.get(pr.head.sha).push(pr);
+            }
+
+            if (prBySha.size === 0) {
+              core.info(`No open PRs in ${owner}/${repo}.`);
+              return;
+            }
+
+            // 2. Fetch all workflow runs waiting for maintainer approval and associate them with open PRs.
+            // GitHub marks runs that require approval (e.g. from first-time fork contributors) with
+            // status "action_required". This returns repo-wide runs, including closed PRs and older commits,
+            // so paginate through all pages rather than capping at the newest 100 runs.
+            const actionRequiredRuns = [];
+            for (let page = 1; ; page++) {
+              const runsResp = await github.rest.actions.listWorkflowRunsForRepo({
+                owner,
+                repo,
+                status: 'action_required',
+                per_page: 100,
+                page,
+              });
+              const batch = runsResp.data.workflow_runs ?? [];
+              actionRequiredRuns.push(...batch);
+              if (batch.length < 100) {
+                break;
+              }
+            }
+
+            // Match each action_required run to open PR(s) by head commit SHA (filtering out closed PRs
+            // and superseded commits, and handling fork PRs where run.pull_requests may be empty).
+            // Group matching runs by PR number so each PR receives a single comment listing all awaiting runs.
+            const pendingByPr = new Map();
+            for (const run of actionRequiredRuns) {
+              const prs = prBySha.get(run.head_sha);
+              if (!prs) continue;
+              for (const pr of prs) {
+                if (!pendingByPr.has(pr.number)) {
+                  pendingByPr.set(pr.number, { pr, runs: new Map() });
+                }
+                pendingByPr.get(pr.number).runs.set(run.id, run);
+              }
+            }
+
+            if (pendingByPr.size === 0) {
+              core.info(`No open PRs in ${owner}/${repo} have workflows awaiting approval.`);
+              return;
+            }
+
+            // Escape untrusted workflow names (fork PRs control run.name via their branch's workflow YAML)
+            // so they cannot inject @mentions or break Markdown link formatting.
+            const sanitizeName = (name) =>
+              (name || 'Workflow')
+                .replace(/[\r\n]+/g, ' ')
+                .replace(/@/g, '@\u200b')
+                .replace(/[[\]\\]/g, '\\$&');
+
+            // 3. Comment once per head SHA on each affected PR
+            for (const { pr, runs } of pendingByPr.values()) {
+              const marker = `<!-- awaiting-ci-approval: ${pr.head.sha} -->`;
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner,
+                repo,
+                issue_number: pr.number,
+                per_page: 100,
+              });
+
+              if (comments.some((c) => c.body && c.body.includes(marker))) {
+                core.info(`PR #${pr.number} already notified for SHA ${pr.head.sha}.`);
+                continue;
+              }
+
+              const runList = Array.from(runs.values());
+              const runLinks = runList
+                .map((r) => `- [${sanitizeName(r.name)}](${r.html_url})`)
+                .join('\n');
+
+              if (dryRun) {
+                core.info(`[DRY RUN] Would comment on ${owner}/${repo}#${pr.number} for SHA ${pr.head.sha}:\n${runLinks}`);
+                continue;
+              }
+
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: [
+                  `⏳ One or more CI workflows are awaiting maintainer approval for commit \`${pr.head.sha.slice(0, 7)}\`:`,
+                  '',
+                  runLinks,
+                  '',
+                  'cc @moveit/moveit2-core-contributors — please review the diff and click **Approve and run** on the PR Checks / Conversation tab if safe to run.',
+                  marker,
+                ].join('\n'),
+              });
+              core.info(`Notified ${owner}/${repo}#${pr.number} (${runList.length} run(s)).`);
+            }
