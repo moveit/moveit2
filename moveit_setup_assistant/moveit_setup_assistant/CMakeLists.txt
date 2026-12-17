@@ -72,18 +72,12 @@ set_target_properties(moveit_setup_assistant_updater
 
 install(
   TARGETS moveit_setup_assistant moveit_setup_assistant_updater
-  EXPORT moveit_setup_assistantTargets
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION lib/moveit_setup_assistant
-  INCLUDES
-  DESTINATION include/moveit_setup_assistant)
+  RUNTIME DESTINATION lib/moveit_setup_assistant)
 install(DIRECTORY include/ DESTINATION include/moveit_setup_assistant)
 
 ament_export_include_directories(include/moveit_setup_assistant)
 install(DIRECTORY launch DESTINATION share/moveit_setup_assistant)
 install(DIRECTORY resources DESTINATION share/moveit_setup_assistant)
-ament_export_targets(moveit_setup_assistantTargets HAS_LIBRARY_TARGET)
 ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 ament_package()
