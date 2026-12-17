@@ -1,45 +1,44 @@
 # Development Workflow (CI and Backporting)
 
-## MoveIt's Continuous Integration
+## MoveIt 2 Continuous Integration
 
-Here we outline the current setup of MoveIt's continuous integration setup, including Docker files and Travis configuration.
+Here we outline the continuous integration setup in `moveit2`, including Docker images and GitHub Actions (`industrial_ci`).
 
 ### Docker
 
-For each ROS distribution there are up to 4 containers, built on top of a standard [ros:noetic-ros-base](https://hub.docker.com/_/ros/) (or other distro version) image. We use Dockerhub to automatically build new versions of the containers each time a code change is committed to the `moveit` repo (but only for the corresponding branch).
+For supported ROS 2 distributions (`lyrical` and `rolling` on `main`), `.github/workflows/docker.yaml` builds container images from `.docker/`:
 
-#### CI Container
+#### CI Container (`ci` / `ci-testing`)
 
-An image optimized for running continuous integration with Travis. This container downloads all of the MoveIt source code, using MoveIt's rosinstall file, and then installs all the required dependencies for that source code. It then removes the source code before saving the image. It uses `ros-shadow-fixed` and runs `apt dist-upgrade` to ensure it has the latest code.
+Built on top of `ros:${ROS_DISTRO}-ros-base`, the `ci` image imports upstream source dependencies from `moveit2.repos` (and `moveit2_${ROS_DISTRO}.repos` if present) and installs all MoveIt 2 dependencies with `rosdep`, then removes the temporary `src/` checkout so CI runs only need to check out and build the target PR. The `ci-testing` image builds on `ci` and enables `ros2-testing-apt-source`.
 
-### Source Container
+#### Source Container (`source`)
 
-Builds on top of the CI image, contains a full MoveIt workspace downloaded and built to `~/ws_moveit/src`. This container is useful for developers wanting to test or develop in a sandbox.
+Builds on top of the `ci-testing` image and contains a full MoveIt 2 workspace downloaded and built in `/root/ws_moveit`. This container is useful for developers wanting to test or develop in a sandbox.
 
-### Release Container
+#### Release Container (`release`)
 
-Builds on top of the CI image, the full debian-based install of MoveIt using `apt`.
+Built on top of `ros:${ROS_DISTRO}-ros-base`, contains the binary Debian install of MoveIt 2 (`ros-${ROS_DISTRO}-moveit-*`) via `apt`.
 
-### Experimental Container
+#### Tutorial Source Container (`tutorial-source`)
 
-Adds experimental packages to the source install. Use this if you want a working warehouse database.
+Built on top of the `source` image, adding dependencies for running MoveIt 2 tutorials from source.
 
 ### GitHub Actions and industrial_ci
 
-MoveIt uses the [industrial_ci](https://github.com/ros-industrial/industrial_ci) project for defining the workflows for CI run on GitHub Actions.
+MoveIt 2 uses [industrial_ci](https://github.com/ros-industrial/industrial_ci) in [`.github/workflows/ci.yaml`](../.github/workflows/ci.yaml) to build and test across the supported ROS 2 distribution matrix.
 
 ### Running industrial_ci jobs locally
 
-To setup your environment for running the CI workflows locally follow [these instructions from industrial_ci's documentation](https://github.com/ros-industrial/industrial_ci/blob/master/doc/index.rst#run-industrial-ci-on-local-host)
+To set up your environment for running the CI workflows locally, follow [these instructions from industrial_ci's documentation](https://github.com/ros-industrial/industrial_ci/blob/master/doc/index.rst#run-industrial-ci-on-local-host).
 
-Industrial CI is configured using environment variables. These can be found by expanding the top of the industrial_ci step in the CI job you'd like to replicate. If you use [one of the CI jobs](https://github.com/moveit/moveit2/actions/workflows/ci.yaml) as an example you'll see something like this at the top of the industrial_ci step dropdown:
+`industrial_ci` is configured using environment variables. These can be found by expanding the top of the `industrial_ci` step in the CI job you'd like to replicate. If you use [one of the CI jobs](https://github.com/moveit/moveit2/actions/workflows/ci.yaml) as an example, you'll see something like this at the top of the `industrial_ci` step dropdown:
 
 ```text
 Run ros-industrial/industrial_ci@master
   with:
   env:
     CXXFLAGS: -Wall -Wextra -Wwrite-strings -Wunreachable-code -Wpointer-arith -Wredundant-decls
-    CLANG_TIDY_ARGS: --fix --fix-errors --format-style=file
     DOCKER_IMAGE: moveit/moveit2:humble-ci
     UPSTREAM_WORKSPACE: moveit2.repos $(f="moveit2_$(sed 's/-.*$//' <<< "humble-ci").repos"; test -r $f && echo $f)
 
@@ -68,7 +67,7 @@ Run ros-industrial/industrial_ci@master
 Running test 'source_tests'
 ```
 
-To re-create this job locally you'll need a checkout of moveit2 at the commit you want to test. For the sake of this example the checkout is at `~/ws_moveit/src/moveit2`. Below is the command you'd construct to run the above job:
+To re-create this job locally, you'll need a checkout of `moveit2` at the commit you want to test (for example at `~/ws_moveit/src/moveit2`). Below is an example command:
 
 ```sh
 ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
@@ -81,9 +80,9 @@ ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
   CLANG_TIDY='true'
 ```
 
-You'll notice a couple things. First is that I changed the ccache directory to use the ccache I have locally. Do this if the environment you are running matches your local environment for a speed up. The second is that I changed the `AFTER_SETUP_UPSTREAM_WORKSPACE`. This is because the directory used by CI is specific to github and we want to use the default directory structure from industrial_ci instead of a custom one.
+Notice a couple of things: `CCACHE_DIR` is pointed at your local ccache if your local environment matches, and `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path.
 
-After this finishes (pass or fail) it will output a docker commit tag that it creates. That line will look something like this:
+After this finishes (pass or fail), it will output a Docker commit tag that it creates, similar to:
 
 ```text
 Committing container to tag: 'industrial-ci/rerun_ci/moveit2:df7d8ce97aeb'
@@ -97,46 +96,32 @@ docker run -it industrial-ci/rerun_ci/moveit2:df7d8ce97aeb /bin/bash
 
 ## Backporting
 
-In order to make bug-fixes and features available across repos and distros, we need to migrate them from time to time.
-Backporting is the act of migrating isolated pull requests or commits from one branch to another using a cherry-pick.
-The typical use case is that we backport bug-fixes from the MoveIt 2 `main` branch to stable distro branches or to MoveIt 1.
+In order to make bug fixes available across active ROS 2 distribution branches, we backport fixes from `main` to stable release branches (`humble`, `jazzy`).
 
-Compared to syncing, preparing backports is very straight-forward in general.
-All that needs to be done is to cherry-pick the desired commits from the source branch into the target branch.
-Don't just copy the changes, the original author and commit message should stay the same.
+Backporting is the act of migrating isolated pull requests or commits from `main` to a target release branch using a cherry-pick while preserving the original author and commit message.
 
-### Cherry-picking
+### Automated Backporting (Mergify)
 
-Depending on the situation, you can cherry-pick isolated commits
+We use [Mergify](https://mergify.com/) (configured in [`.github/mergify.yml`](../.github/mergify.yml)) to generate backport PRs automatically when a maintainer applies a label such as `backport-humble` or `backport-jazzy` to a pull request targeting `main`.
+
+Do not open manual backport PRs unless Mergify's automated backport has merge conflicts.
+
+### Manual Cherry-picking (When Conflicts Occur)
+
+Depending on the situation, you can cherry-pick isolated commits:
 
 ```sh
 git cherry-pick <commit-hash>
 ```
 
-..., or a range of commits
+..., or a range of commits:
 
 ```sh
 git cherry-pick <first-commit>..<last-commit>
 ```
 
-..., or even a merge commit of an existing PR
+### Backport Pull Requests
 
-```sh
-git cherry-pick --mainline 2 <pr-merge-commit>
-```
+When opening or updating a manual backport pull request, reference the source PR in the title and commit message, for example: `"<Original Title> (backport #<source-pr-id>)"`.
 
-The mainline argument specifies which side of the merge should be considered as parent.
-Since we only merge pull requests from the feature branch (first) into the development branch (second), we are setting the parent to `2`.
-In most cases it's still preferable to cherry-pick the child commits of the merged PR since that allows resolving conflicts more directly.
-
-### Backport pull requests
-
-Create a simple pull request but make sure to reference the source of your backport.
-For instance, if you backport a pull request into a different branch, use a PR title and commit message like this: `"<Original Title> (backport #<source-pr-id>) (#<new-pr-id>)"`
-
-Don't squash-merge backports, the original commits should be present in the history of the target branch.
-
-### Automated backporting
-
-We are currently working on setting up backport bots like [Mergify](https://mergify.com/) that allow backport PRs to be generated just by setting specific labels in GitHub.
-We'll update this documentation when this system is in place.
+Don't squash-merge multi-commit backports when preserving individual backported commits is desired; target the appropriate stable release branch (e.g. `humble` or `jazzy`).
