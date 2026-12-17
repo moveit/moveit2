@@ -6,7 +6,7 @@ This is the single source of instructions. `CLAUDE.md` and `GEMINI.md` contain o
 
 ## What this repo is
 
-MoveIt 2, the ROS 2 motion planning framework. It is a multi-package colcon repository; each top-level `moveit_*` directory is a package or a group of packages, and `moveit/` is the metapackage. User docs and tutorials are in a separate repo (moveit2_tutorials, published at moveit.picknik.ai).
+MoveIt 2, the ROS 2 motion planning framework. It is a multi-package colcon repository; each top-level `moveit_*` directory is a package or a group of packages, and `moveit/` is the metapackage. User docs and tutorials are in a separate repo (moveit2_tutorials, published at moveit.picknik.ai). Developer and contribution documentation lives in `CONTRIBUTING.md` and `doc/` in this repo.
 
 ## Core principles
 
@@ -72,6 +72,19 @@ Topic rules live in `.claude/rules/`. Claude Code loads each one automatically w
 |---|---|
 | Writing or changing C++ | `.claude/rules/cpp-style.md`: language standard, naming, headers, license block, logging, Eigen |
 | Code, CMake, `package.xml`, launch, `.repos`, or CI changes that differ between ROS 2 distros | `.claude/rules/distro-compat.md`, which points to `doc/DISTRO_COMPAT_POLICY.md` |
+
+Developer and contribution documentation lives in `CONTRIBUTING.md` and `doc/`. Open the relevant document when working on matching tasks:
+
+| Topic | Document |
+|---|---|
+| Contribution index | `CONTRIBUTING.md` |
+| Pull request workflow, automated reviews, and maintainer edits | `doc/pull_request.md` |
+| Maintainer review, merge, and approval policies | `doc/corecontributor_maintainer.md` |
+| Code style, `clang-format`, and `clang-tidy` | `doc/code.md` (with `.claude/rules/cpp-style.md`) |
+| CI Docker images, running `industrial_ci` locally, and backporting | `doc/workflow.md` |
+| Release process and versioning policy | `doc/release.md` |
+| Multi-distro compatibility policy | `doc/DISTRO_COMPAT_POLICY.md` |
+| Migration guide | `doc/MIGRATION_GUIDE.md` |
 
 ## Testing
 
