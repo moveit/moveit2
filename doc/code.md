@@ -173,18 +173,20 @@ sudo apt install clang-tidy clang-tools
 
 Similarly to `clang-format`, `clang-tidy` uses the [`.clang-tidy`](https://github.com/moveit/moveit2/blob/main/.clang-tidy) configuration file found when traversing upward from the source file.
 
-Unlike `clang-format`, `clang-tidy` needs to know the exact compiler options used to build your project. `moveit_package()` exports `compile_commands.json` automatically via `CMAKE_EXPORT_COMPILE_COMMANDS=ON` in each package's build directory. *After* building, you can run `clang-tidy` to analyze your code and **fix** issues automatically as follows:
+Unlike `clang-format`, `clang-tidy` needs to know the exact compiler options used to build your project. `moveit_package()` exports `compile_commands.json` automatically via `CMAKE_EXPORT_COMPILE_COMMANDS=ON` in each package's build directory. *After* building, define `COLCON_WS` as your colcon workspace root and run `clang-tidy` to analyze your code and **fix** issues automatically as follows:
 
 ```sh
-for file in $(find $COLCON_WS/build -name compile_commands.json) ; do
-  run-clang-tidy -fix -header-filter="$COLCON_WS/.*" -p $(dirname $file)
+export COLCON_WS=~/ws_moveit  # Path to your colcon workspace root
+for file in $(find "$COLCON_WS/build" -name compile_commands.json) ; do
+  run-clang-tidy -fix -header-filter="$COLCON_WS/.*" -p "$(dirname "$file")"
 done
 ```
 
 You can also run it on selected folders or files of a package by specifying regular expressions to match the file names:
 
 ```sh
-run-clang-tidy -fix -header-filter="$COLCON_WS/.*" -p $COLCON_WS/build/moveit_core collision
+export COLCON_WS=~/ws_moveit  # Path to your colcon workspace root
+run-clang-tidy -fix -header-filter="$COLCON_WS/.*" -p "$COLCON_WS/build/moveit_core" collision
 ```
 
 Note that if you have multiple layers of nested `for` loops that need to be converted, `clang-tidy` will only fix one at a time. So be sure to run the above command a few times to convert all code.

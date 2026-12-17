@@ -70,17 +70,36 @@ Running test 'source_tests'
 To re-create this job locally, you'll need a checkout of `moveit2` at the commit you want to test (for example at `~/ws_moveit/src/moveit2`). Below is an example command:
 
 ```sh
+# Optional (only for jobs with IKFAST_TEST=true): generate IKFast packages on the host first,
+# matching .github/workflows/ci.yaml. Fail fast if /tmp/resources or either plugin directory
+# already exists so unrelated files are never deleted or overwritten.
+(
+  cd ~/ws_moveit/src/moveit2 &&
+  test ! -e /tmp/resources &&
+  test ! -e fanuc_ikfast_plugin &&
+  test ! -e panda_ikfast_plugin &&
+  moveit_kinematics/test/test_ikfast_plugins.sh
+) && \
 ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
   DOCKER_IMAGE='moveit/moveit2:lyrical-ci-testing' \
   UPSTREAM_WORKSPACE='moveit2.repos' \
+  ADDITIONAL_DEBS='lld' \
+  CC='clang' \
+  CXX='clang++' \
   AFTER_SETUP_UPSTREAM_WORKSPACE='vcs pull ~/upstream_ws/src/' \
-  BEFORE_TARGET_TEST_EMBED='set +u && source moveit_kinematics/test/test_ikfast_plugins.sh && set -u' \
-  TARGET_CMAKE_ARGS='-DCMAKE_BUILD_TYPE=Release' \
-  CCACHE_DIR='~/.ccache' \
-  CLANG_TIDY='true'
+  BEFORE_CLANG_TIDY_CHECKS='find "$BASEDIR/target_ws/build" -iwholename "*_ikfast*_plugin/compile_commands.json" -exec rm {} \;' \
+  TARGET_CMAKE_ARGS='-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Werror -Wno-error=deprecated-declarations -Wall -Wextra -Wwrite-strings -Wunreachable-code -Wpointer-arith -Wredundant-decls -Wno-unknown-warning-option"' \
+  CCACHE_DIR="$HOME/.ccache" \
+  CLANG_TIDY='pedantic' \
+  CLANG_TIDY_BASE_REF='main'
 ```
 
-Notice a couple of things: `CCACHE_DIR` is pointed at your local ccache if your local environment matches, and `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path.
+Notice a couple of things:
+- For jobs with `IKFAST_TEST=true`, run `moveit_kinematics/test/test_ikfast_plugins.sh` on the host **before** invoking `industrial_ci` (matching `.github/workflows/ci.yaml`), because the generator invokes `docker build`/`docker run` and `industrial_ci` does not forward the host Docker socket into the CI container by default. Use a clean/separate checkout (the `test ! -e ...` guards abort before overwriting pre-existing `fanuc_ikfast_plugin` or `panda_ikfast_plugin` directories or running `rerun_ci` without IKFast coverage, and do not delete unverified `/tmp/resources` files). On retries, verify `/tmp/resources` is the earlier `moveit_resources` clone before removing it, and remove only the newly generated `fanuc_ikfast_plugin` and `panda_ikfast_plugin` directories created by the rerun when finished. `BEFORE_CLANG_TIDY_CHECKS` excludes the generated plugins from `clang-tidy`.
+- `CCACHE_DIR` uses `"$HOME/.ccache"` (double-quoted so your shell expands `$HOME` rather than passing a literal `~`).
+- `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path.
+- `CLANG_TIDY_BASE_REF='main'` (or your PR's base branch) limits `clang-tidy` to files changed relative to that ref, matching PR jobs in CI (omit it or set it to `''` to check all files).
+- `CC`, `CXX`, `CLANG_TIDY`, and `TARGET_CMAKE_ARGS` match the `lyrical-ci-testing + ikfast + clang-tidy` job in `.github/workflows/ci.yaml`.
 
 After this finishes (pass or fail), it will output a Docker commit tag that it creates, similar to:
 
@@ -114,10 +133,10 @@ Depending on the situation, you can cherry-pick isolated commits:
 git cherry-pick <commit-hash>
 ```
 
-..., or a range of commits:
+..., or an inclusive range of commits (note the `^` on `<first-commit>` so the first commit itself is included):
 
 ```sh
-git cherry-pick <first-commit>..<last-commit>
+git cherry-pick <first-commit>^..<last-commit>
 ```
 
 ### Backport Pull Requests
