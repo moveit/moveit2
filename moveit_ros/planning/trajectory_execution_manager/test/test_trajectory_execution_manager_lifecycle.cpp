@@ -111,6 +111,18 @@ TEST(TrajectoryExecutionManagerLifecycle, NoControllerPluginSelected)
   EXPECT_EQ(manager->getControllerManagerNode(), nullptr);
 }
 
+// If the selected plugin fails to load, initialize() catches the exception, keeps the private node it already created,
+// and the manager has no controller manager. Creating and destroying it must not crash.
+TEST(TrajectoryExecutionManagerLifecycle, SelectedControllerPluginFailsToLoad)
+{
+  const moveit::core::RobotModelPtr robot_model = moveit::core::loadTestingRobotModel("panda");
+  const std::shared_ptr<rclcpp::Node> node =
+      makeNode({ rclcpp::Parameter("moveit_controller_manager", "nonexistent_package/NonexistentControllerManager") });
+  auto manager = makeManager(node, robot_model);
+  EXPECT_EQ(manager->getControllerManager(), nullptr);
+  EXPECT_NE(manager->getControllerManagerNode(), nullptr);
+}
+
 int main(int argc, char** argv)
 {
   rclcpp::init(argc, argv);

@@ -218,7 +218,8 @@ void TrajectoryExecutionManager::initialize()
       EXECUTION_EVENT_TOPIC, rclcpp::ServicesQoS(),
       [this](const std_msgs::msg::String::ConstSharedPtr& event) { return receiveEvent(event); }, options);
 
-  // controller_mgr_node_ is null if no controller manager plugin was loaded
+  // controller_mgr_node_ is null if no controller manager plugin was selected. It exists if the selected plugin failed
+  // to load.
   if (controller_mgr_node_)
   {
     controller_mgr_node_->get_parameter("trajectory_execution.execution_duration_monitoring",

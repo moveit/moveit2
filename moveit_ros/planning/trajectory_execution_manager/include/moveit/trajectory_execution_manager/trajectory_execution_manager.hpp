@@ -229,7 +229,8 @@ public:
   /// Get the current state of waiting for the trajectory being completed.
   bool waitForTrajectoryCompletion() const;
 
-  /// Get the node the controller manager plugin creates its clients on, or nullptr if no plugin was loaded.
+  /// Get the node the controller manager plugin creates its clients on, or nullptr if no plugin was selected.
+  /// If the selected plugin failed to load, the node still exists but getControllerManager() returns nullptr.
   /// Release any copy of this pointer before this TrajectoryExecutionManager is destroyed: the node holds references
   /// to objects from the plugin library, which the destructor unloads.
   rclcpp::Node::SharedPtr getControllerManagerNode()
