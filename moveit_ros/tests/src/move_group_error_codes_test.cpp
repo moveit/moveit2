@@ -53,17 +53,17 @@ using namespace std::chrono_literals;
 
 namespace
 {
-constexpr const char* kPandaArmGroup = "panda_arm";
-constexpr const char* kPandaEeLink = "panda_link8";
-constexpr const char* kPandaBaseFrame = "panda_link0";
-constexpr auto kActionServerWait = 30s;
-constexpr auto kActionCallWait = 30s;
+constexpr const char* PANDA_ARM_GROUP = "panda_arm";
+constexpr const char* PANDA_EE_LINK = "panda_link8";
+constexpr const char* PANDA_BASE_FRAME = "panda_link0";
+constexpr auto ACTION_SERVER_WAIT = 30s;
+constexpr auto ACTION_CALL_WAIT = 30s;
 
 /** Cartesian goal outside the Panda workspace (expects NO_IK_SOLUTION). */
 geometry_msgs::msg::PoseStamped unreachableCartesianGoal()
 {
   geometry_msgs::msg::PoseStamped pose;
-  pose.header.frame_id = kPandaBaseFrame;
+  pose.header.frame_id = PANDA_BASE_FRAME;
   pose.pose.orientation.w = 1.0;
   pose.pose.position.y = 27.0;
   return pose;
@@ -73,14 +73,14 @@ geometry_msgs::msg::PoseStamped unreachableCartesianGoal()
 moveit_msgs::msg::MotionPlanRequest pilzCartesianRequest(const std::string& planner_id)
 {
   moveit_msgs::msg::MotionPlanRequest request;
-  request.group_name = kPandaArmGroup;
+  request.group_name = PANDA_ARM_GROUP;
   request.pipeline_id = "pilz_industrial_motion_planner";
   request.planner_id = planner_id;
   request.allowed_planning_time = 10.0;
   request.max_velocity_scaling_factor = 0.5;
   request.max_acceleration_scaling_factor = 0.5;
   request.goal_constraints.push_back(
-      kinematic_constraints::constructGoalConstraints(kPandaEeLink, unreachableCartesianGoal()));
+      kinematic_constraints::constructGoalConstraints(PANDA_EE_LINK, unreachableCartesianGoal()));
   return request;
 }
 
@@ -96,8 +96,8 @@ protected:
     sequence_client_ =
         rclcpp_action::create_client<moveit_msgs::action::MoveGroupSequence>(node_, "sequence_move_group");
 
-    ASSERT_TRUE(move_group_client_->wait_for_action_server(kActionServerWait)) << "move_action server not available";
-    ASSERT_TRUE(sequence_client_->wait_for_action_server(kActionServerWait))
+    ASSERT_TRUE(move_group_client_->wait_for_action_server(ACTION_SERVER_WAIT)) << "move_action server not available";
+    ASSERT_TRUE(sequence_client_->wait_for_action_server(ACTION_SERVER_WAIT))
         << "sequence_move_group server not available";
 
     auto joint_state_sub = node_->create_subscription<sensor_msgs::msg::JointState>(
@@ -110,7 +110,7 @@ protected:
 
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node_);
-    const rclcpp::Time deadline = node_->get_clock()->now() + kActionServerWait;
+    const rclcpp::Time deadline = node_->get_clock()->now() + ACTION_SERVER_WAIT;
     while (rclcpp::ok() && !received_joint_state_ && node_->get_clock()->now() < deadline)
     {
       executor.spin_some(100ms);
@@ -129,14 +129,14 @@ protected:
     goal.planning_options.plan_only = true;
 
     auto goal_handle_future = client->async_send_goal(goal);
-    if (rclcpp::spin_until_future_complete(node_, goal_handle_future, kActionCallWait) !=
+    if (rclcpp::spin_until_future_complete(node_, goal_handle_future, ACTION_CALL_WAIT) !=
         rclcpp::FutureReturnCode::SUCCESS)
     {
       ADD_FAILURE() << "Timed out sending " << action_name << " goal";
       return moveit_msgs::msg::MoveItErrorCodes::UNDEFINED;
     }
 
-    const auto goal_handle = goal_handle_future.get();
+    const auto& goal_handle = goal_handle_future.get();
     if (!goal_handle)
     {
       ADD_FAILURE() << action_name << " goal rejected";
@@ -144,7 +144,7 @@ protected:
     }
 
     auto result_future = client->async_get_result(goal_handle);
-    if (rclcpp::spin_until_future_complete(node_, result_future, kActionCallWait) != rclcpp::FutureReturnCode::SUCCESS)
+    if (rclcpp::spin_until_future_complete(node_, result_future, ACTION_CALL_WAIT) != rclcpp::FutureReturnCode::SUCCESS)
     {
       ADD_FAILURE() << "Timed out waiting for " << action_name << " result";
       return moveit_msgs::msg::MoveItErrorCodes::UNDEFINED;
