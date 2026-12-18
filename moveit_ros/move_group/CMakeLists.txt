@@ -26,6 +26,10 @@ foreach(dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
   find_package(${dependency} REQUIRED)
 endforeach()
 
+# GetMultiStateValidity, used by the multi-state validation capability, first
+# shipped in moveit_msgs 2.7.0
+find_package(moveit_msgs 2.7.0 REQUIRED)
+
 add_library(moveit_move_group_capabilities_base SHARED
             src/move_group_context.cpp src/move_group_capability.cpp)
 target_include_directories(
