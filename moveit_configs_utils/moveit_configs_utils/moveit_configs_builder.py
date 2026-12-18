@@ -219,6 +219,7 @@ class MoveItConfigsBuilder(ParameterBuilder):
 
         :param file_path: Absolute or relative path to the URDF file (w.r.t. robot_name_moveit_config).
         :param mappings: mappings to be passed when loading the xacro file.
+                         If None, use saved mappings from the setup assistant.
         :return: Instance of MoveItConfigsBuilder with robot_description loaded.
         """
         if file_path is None:
@@ -233,7 +234,9 @@ class MoveItConfigsBuilder(ParameterBuilder):
                 self.__moveit_configs.robot_description = {
                     self.__robot_description: load_xacro(
                         robot_description_file_path,
-                        mappings=mappings or self.__urdf_xacro_args,
+                        mappings=(
+                            self.__urdf_xacro_args if mappings is None else mappings
+                        ),
                     )
                 }
             except ParameterBuilderFileNotFoundError as e:
