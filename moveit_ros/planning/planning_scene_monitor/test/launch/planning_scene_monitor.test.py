@@ -89,4 +89,10 @@ class TestGTestWaitForCompletion(unittest.TestCase):
 class TestGTestProcessPostShutdown(unittest.TestCase):
     # Checks if the test has been completed with acceptable exit codes (successful codes)
     def test_gtest_pass(self, proc_info, psm_gtest):
+<<<<<<< HEAD
         launch_testing.asserts.assertExitCodes(proc_info, process=psm_gtest)
+=======
+        launch_testing.asserts.assertExitCodes(
+            proc_info, process=psm_gtest, allowable_exit_codes=[0]
+        )
+>>>>>>> 2b37b4d (Fix PlanningSceneMonitor races that crash or hang on start and stop (#4078))
