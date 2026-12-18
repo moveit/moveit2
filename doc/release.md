@@ -13,8 +13,8 @@ The maintainer handling the release must have write access to both the devel rep
 ## Steps
 
 1. Create an issue to track the status of the upcoming release. This issue should include a list of the changes since the last release:
-   - For a release from a stable release branch (e.g., `humble`, `jazzy`), run `git cherry -v <release-branch> main | grep '^+'` (or compare against `reviewed-for-backport` if used) to determine which commits on `main` have not yet been backported into `<release-branch>`. Backports should be pull requests and reviewed separately (or via Mergify labels on `main`).
-   - For a release from `main` (e.g., `lyrical`, `rolling`), compare `main` against the previous release tag instead (e.g., `git log --oneline <previous-release-tag>..main`) to list the changes since the last release.
+   - To list the commits included since the previous release tag on the target branch (e.g., `humble`, `jazzy`, or `main`), run `git log --oneline <previous-release-tag>..<release-branch>`.
+   - Separately, when preparing a release from a stable release branch (e.g., `humble`, `jazzy`), run `git cherry -v <release-branch> main | grep '^+'` (or compare against `reviewed-for-backport` if used) to identify commits on `main` that still need to be backported into `<release-branch>`. Backports should be pull requests and reviewed separately (or via Mergify labels on `main`).
 
 2. Run ROS buildfarm prerelease tests for the target release branch and ROS distribution:
 
@@ -25,10 +25,9 @@ The maintainer handling the release must have write access to both the devel rep
 
    You can also follow [`ros_buildfarm`'s prerelease test instructions](https://github.com/ros-infrastructure/ros_buildfarm/blob/master/doc/jobs/prerelease_jobs.rst) to run buildfarm prerelease jobs locally. (Note that [`.github/workflows/prerelease.yaml`](../.github/workflows/prerelease.yaml) only tests `rolling`, so it does not validate `humble`, `jazzy`, or `lyrical` releases.)
 
-3. Update changelogs. Take advantage of `catkin_generate_changelog` to populate new logs, then edit them as needed to clean up and organize entries by type of change (e.g. bugfix, feature, maintenance, documentation) and commit them before preparing the release (so `catkin_prepare_release` does not abort on uncommitted changes). Have a look at previous `CHANGELOG.rst` files to match the formatting:
+3. Update changelogs (from the root of your `moveit2` checkout). Take advantage of `catkin_generate_changelog` to populate new logs, then edit them as needed to clean up and organize entries by type of change (e.g. bugfix, feature, maintenance, documentation) and commit them before preparing the release (so `catkin_prepare_release` does not abort on uncommitted changes). Have a look at previous `CHANGELOG.rst` files to match the formatting:
 
    ```sh
-   cd moveit2                              # Top directory of your cloned moveit2 repo.
    git checkout <release-branch>           # e.g. main, jazzy, or humble
    git log                                 # Make sure HEAD is what you want to release.
    catkin_generate_changelog

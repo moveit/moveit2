@@ -74,14 +74,17 @@ ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
   DOCKER_IMAGE='moveit/moveit2:lyrical-ci-testing' \
   UPSTREAM_WORKSPACE='moveit2.repos' \
   ADDITIONAL_DEBS='lld' \
+  CC='clang' \
+  CXX='clang++' \
   AFTER_SETUP_UPSTREAM_WORKSPACE='vcs pull ~/upstream_ws/src/' \
-  BEFORE_TARGET_TEST_EMBED='set +u && source moveit_kinematics/test/test_ikfast_plugins.sh && set -u' \
+  AFTER_SETUP_TARGET_WORKSPACE='cd "$BASEDIR/target_ws/src/moveit2" && moveit_kinematics/test/test_ikfast_plugins.sh' \
+  BEFORE_CLANG_TIDY_CHECKS='find "$BASEDIR/target_ws/build" -iwholename "*_ikfast*_plugin/compile_commands.json" -exec rm {} \;' \
   TARGET_CMAKE_ARGS='-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Werror -Wno-error=deprecated-declarations -Wall -Wextra -Wwrite-strings -Wunreachable-code -Wpointer-arith -Wredundant-decls -Wno-unknown-warning-option"' \
   CCACHE_DIR="$HOME/.ccache" \
-  CLANG_TIDY='true'
+  CLANG_TIDY='pedantic'
 ```
 
-Notice a couple of things: `CCACHE_DIR` uses `"$HOME/.ccache"` (unquoted/double-quoted so your shell expands `$HOME` rather than passing a literal `~`), `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path, and `TARGET_CMAKE_ARGS` should match the exact flags (including `-Werror` and any per-job `EXTRA_CXX_FLAGS` from `.github/workflows/ci.yaml`) of the CI job you are reproducing.
+Notice a couple of things: `CCACHE_DIR` uses `"$HOME/.ccache"` (double-quoted so your shell expands `$HOME` rather than passing a literal `~`), `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path, `AFTER_SETUP_TARGET_WORKSPACE` generates the IKFast packages inside the target workspace source tree before `install_target_dependencies` and `build_target_workspace` (and `BEFORE_CLANG_TIDY_CHECKS` excludes them from `clang-tidy`), and `CC`, `CXX`, `CLANG_TIDY`, and `TARGET_CMAKE_ARGS` match the `lyrical-ci-testing + ikfast + clang-tidy` job in `.github/workflows/ci.yaml`.
 
 After this finishes (pass or fail), it will output a Docker commit tag that it creates, similar to:
 
