@@ -73,33 +73,12 @@ set_target_properties(
   PREFIX ""
 )
 
-<<<<<<< HEAD
-install(
-  TARGETS
-    moveit_setup_assistant
-    ${PROJECT_NAME}_updater
-  EXPORT ${PROJECT_NAME}Targets
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION lib/${PROJECT_NAME}
-  INCLUDES DESTINATION include
-)
-install(DIRECTORY include/
-        DESTINATION include
-)
+install(TARGETS moveit_setup_assistant moveit_setup_assistant_updater
+        RUNTIME DESTINATION lib/moveit_setup_assistant)
+install(DIRECTORY include/ DESTINATION include)
 ament_export_include_directories(include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY resources DESTINATION share/${PROJECT_NAME})
-ament_export_targets(${PROJECT_NAME}Targets HAS_LIBRARY_TARGET)
-=======
-install(TARGETS moveit_setup_assistant moveit_setup_assistant_updater
-        RUNTIME DESTINATION lib/moveit_setup_assistant)
-install(DIRECTORY include/ DESTINATION include/moveit_setup_assistant)
-
-ament_export_include_directories(include/moveit_setup_assistant)
-install(DIRECTORY launch DESTINATION share/moveit_setup_assistant)
-install(DIRECTORY resources DESTINATION share/moveit_setup_assistant)
->>>>>>> bc22445 (Keep setup assistant executables out of exported CMake targets (#4098))
 ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 # Unit tests
