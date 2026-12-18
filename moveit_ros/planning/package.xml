@@ -49,6 +49,7 @@
   <test_depend>ros_testing</test_depend>
 
   <test_depend>moveit_resources_panda_moveit_config</test_depend>
+  <test_depend>moveit_simple_controller_manager</test_depend>
 
   <!-- we moved moveit_cpp from planning_interface in this version,
        so files conflict. replace provides a migration path for deb/rpm -->
