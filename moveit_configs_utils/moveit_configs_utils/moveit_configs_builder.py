@@ -251,6 +251,18 @@ class MoveItConfigsBuilder(ParameterBuilder):
             }
         return self
 
+    def get_robot_description(self) -> Dict:
+        """Get the robot description without loading the other MoveIt configurations.
+
+        Load the default URDF if no robot description has been loaded yet. The
+        returned dictionary uses the configured parameter name and contains
+        either the expanded URDF string or a deferred ParameterValue when launch
+        substitutions are used.
+        """
+        if not self.__moveit_configs.robot_description:
+            self.robot_description()
+        return self.__moveit_configs.robot_description.copy()
+
     def robot_description_semantic(
         self,
         file_path: Optional[str] = None,
