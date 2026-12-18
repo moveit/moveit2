@@ -13,7 +13,7 @@ If a change crosses a distro boundary, follow the pattern for that case. Add a `
 
 ## Topic 1: Per-distro branches
 
-Each distro that has not reached end of life has a long-lived branch on `moveit/moveit2`. The branches today are `humble`, `jazzy`, and `kilted`. Each branch serves apt users of its distro. Choose the source by what the user needs:
+Each distro that has not reached end of life has a long-lived branch on `moveit/moveit2`. The branches today are `humble` and `jazzy`. Each branch serves apt users of its distro. Choose the source by what the user needs:
 
 - **Ease of install and API and ABI stability**: Install the apt packages for the distro. The packages come from the distro branch. Use this for production systems and for code that must not change when the API or ABI changes.
 - **The newest features, which may break the API or ABI**: Use a `main` checkout. `main` can contain API or ABI changes that the apt packages of a distro will not have.

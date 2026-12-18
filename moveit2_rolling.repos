@@ -8,7 +8,7 @@
 # osqp_vendor: consume the moveit-org fork which vendors OSQP v1.0.0 and
 # therefore declares cmake_minimum_required(3.16), building cleanly on
 # CMake 4 (which resolute ships). rosdistro release of this fork is planned
-# for lyrical + rolling; humble/jazzy/kilted stay on tier4/osqp_vendor's
+# for lyrical + rolling; humble/jazzy stay on tier4/osqp_vendor's
 # apt-shipped 0.2.0 (OSQP v0.6.x) release. Swap the SHA below for a tag
 # once moveit/osqp_vendor cuts one. Refs #3786.
 #
