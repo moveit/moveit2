@@ -42,13 +42,9 @@ def add_debuggable_node(
         dash_x_arg = ""
     prefix = [f"gdb {dash_x_arg}--ex run --args"]
 
-    if "arguments" in kwargs:
-        arguments = kwargs["arguments"]
-        if extra_debug_args:
-            arguments += extra_debug_args
-        del kwargs["arguments"]
-    else:
-        arguments = None
+    arguments = kwargs.pop("arguments", None)
+    if extra_debug_args:
+        arguments = [*(arguments or []), *extra_debug_args]
 
     debug_node = Node(
         package=package,
