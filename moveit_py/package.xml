@@ -26,6 +26,10 @@
   <depend>moveit_core</depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>control_msgs</test_depend>
+  <test_depend>message_filters</test_depend>
+  <test_depend>sensor_msgs</test_depend>
+  <test_depend>std_srvs</test_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>

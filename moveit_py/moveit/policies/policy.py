@@ -90,6 +90,7 @@ class Policy(ABC, Node):
     def activate_policy(self, request, response):
         """Sets the policy to active state via ROS interface."""
         self._is_active = request.data
+        response.success = True
         return response
 
     def get_sensor_msg_type(self, msg_type):
