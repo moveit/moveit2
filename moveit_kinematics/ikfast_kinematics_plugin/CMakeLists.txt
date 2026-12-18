@@ -11,3 +11,9 @@ install(
 
 install(DIRECTORY templates
         DESTINATION share/${PROJECT_NAME}/ikfast_kinematics_plugin)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_round_collada_numbers
+                        test/test_round_collada_numbers.py TIMEOUT 60)
+endif()
