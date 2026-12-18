@@ -2,6 +2,9 @@ import os
 import launch
 import launch_ros
 from ament_index_python.packages import get_package_share_directory
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition, UnlessCondition
+from launch.substitutions import LaunchConfiguration
 from launch_param_builder import ParameterBuilder
 from moveit_configs_utils import MoveItConfigsBuilder
 from moveit_configs_utils.launches import generate_spawn_controllers_launch
@@ -12,8 +15,12 @@ def generate_launch_description():
         MoveItConfigsBuilder("moveit_resources_panda")
         .robot_description(file_path="config/panda.urdf.xacro")
         .joint_limits(file_path="config/hard_joint_limits.yaml")
-        .robot_description_kinematics()
         .to_moveit_configs()
+    )
+
+    # Launch Servo as a standalone node or as a "node component" for better latency/efficiency
+    launch_as_standalone_node = LaunchConfiguration(
+        "launch_as_standalone_node", default="false"
     )
 
     # Get parameters for the Servo node
@@ -29,7 +36,8 @@ def generate_launch_description():
 
     # RViz
     rviz_config_file = (
-        get_package_share_directory("moveit_servo") + "/config/demo_rviz_config.rviz"
+        get_package_share_directory("moveit_servo_demos")
+        + "/config/demo_rviz_config_ros.rviz"
     )
     rviz_node = launch_ros.actions.Node(
         package="rviz2",
@@ -41,6 +49,7 @@ def generate_launch_description():
             moveit_config.robot_description,
             moveit_config.robot_description_semantic,
         ],
+        condition=IfCondition(LaunchConfiguration("rviz")),
     )
 
     # ros2_control using FakeSystem as hardware
@@ -66,6 +75,23 @@ def generate_launch_description():
         package="rclcpp_components",
         executable="component_container_mt",
         composable_node_descriptions=[
+            # Example of launching Servo as a node component
+            # Launching as a node component makes ROS 2 intraprocess communication more efficient.
+            launch_ros.descriptions.ComposableNode(
+                package="moveit_servo",
+                plugin="moveit_servo::ServoNode",
+                name="servo_node",
+                parameters=[
+                    servo_params,
+                    acceleration_filter_update_period,
+                    planning_group_name,
+                    moveit_config.robot_description,
+                    moveit_config.robot_description_semantic,
+                    moveit_config.robot_description_kinematics,
+                    moveit_config.joint_limits,
+                ],
+                condition=UnlessCondition(launch_as_standalone_node),
+            ),
             launch_ros.descriptions.ComposableNode(
                 package="robot_state_publisher",
                 plugin="robot_state_publisher::RobotStatePublisher",
@@ -85,7 +111,8 @@ def generate_launch_description():
     # As opposed to a node component, this may be necessary (for example) if Servo is running on a different PC
     servo_node = launch_ros.actions.Node(
         package="moveit_servo",
-        executable="demo_pose",
+        executable="servo_node",
+        name="servo_node",
         parameters=[
             servo_params,
             acceleration_filter_update_period,
@@ -96,10 +123,14 @@ def generate_launch_description():
             moveit_config.joint_limits,
         ],
         output="screen",
+        condition=IfCondition(launch_as_standalone_node),
     )
 
     return launch.LaunchDescription(
         [
+            DeclareLaunchArgument(
+                "rviz", default_value="true", description="Start RViz"
+            ),
             rviz_node,
             ros2_control_node,
             generate_spawn_controllers_launch(

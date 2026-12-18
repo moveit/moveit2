@@ -97,69 +97,6 @@ rclcpp_components_register_node(moveit_servo_lib_ros PLUGIN
 # Executable Nodes ##
 # ##############################################################################
 
-# Executable node for the joint jog demo
-add_executable(demo_joint_jog demos/cpp_interface/demo_joint_jog.cpp)
-target_link_libraries(
-  demo_joint_jog
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
-
-# Executable node for the twist demo
-add_executable(demo_twist demos/cpp_interface/demo_twist.cpp)
-target_link_libraries(
-  demo_twist
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
-
-# Executable node for the pose demo
-add_executable(demo_pose demos/cpp_interface/demo_pose.cpp)
-target_link_libraries(
-  demo_pose
-  moveit_servo_lib_cpp
-  ${control_msgs_TARGETS}
-  ${geometry_msgs_TARGETS}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_planning_interface::moveit_ros_planning_interface
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_components::component
-  realtime_tools::realtime_tools
-  ${sensor_msgs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${std_srvs_TARGETS}
-  tf2_eigen::tf2_eigen
-  ${trajectory_msgs_TARGETS})
-
 # Keyboard control example for servo
 add_executable(servo_keyboard_input demos/servo_keyboard_input.cpp)
 target_include_directories(servo_keyboard_input PUBLIC include)
@@ -205,14 +142,13 @@ install(
 
 # Install Binaries
 install(
-  TARGETS demo_joint_jog demo_twist demo_pose servo_node servo_keyboard_input
+  TARGETS servo_node servo_keyboard_input
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/moveit_servo)
 
-# Install include, launch, config directories
+# Install include, config directories
 install(DIRECTORY include/ DESTINATION include/moveit_servo)
-install(DIRECTORY launch DESTINATION share/moveit_servo)
 install(DIRECTORY config DESTINATION share/moveit_servo)
 
 ament_export_targets(moveit_servoTargets HAS_LIBRARY_TARGET)
