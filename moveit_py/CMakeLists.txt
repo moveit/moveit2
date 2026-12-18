@@ -83,6 +83,8 @@ configure_build_install_location(planning)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_dualshock_defaults
+                        test/unit/test_dualshock_defaults.py TIMEOUT 60)
   set(_pytest_tests test/unit/test_planning_scene.py
                     test/unit/test_robot_model.py test/unit/test_robot_state.py)
   foreach(test_path ${_pytest_tests})
