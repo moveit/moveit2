@@ -73,14 +73,15 @@ To re-create this job locally, you'll need a checkout of `moveit2` at the commit
 ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
   DOCKER_IMAGE='moveit/moveit2:lyrical-ci-testing' \
   UPSTREAM_WORKSPACE='moveit2.repos' \
+  ADDITIONAL_DEBS='lld' \
   AFTER_SETUP_UPSTREAM_WORKSPACE='vcs pull ~/upstream_ws/src/' \
   BEFORE_TARGET_TEST_EMBED='set +u && source moveit_kinematics/test/test_ikfast_plugins.sh && set -u' \
-  TARGET_CMAKE_ARGS='-DCMAKE_BUILD_TYPE=Release' \
-  CCACHE_DIR='~/.ccache' \
+  TARGET_CMAKE_ARGS='-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Werror -Wno-error=deprecated-declarations -Wall -Wextra -Wwrite-strings -Wunreachable-code -Wpointer-arith -Wredundant-decls -Wno-unknown-warning-option"' \
+  CCACHE_DIR="$HOME/.ccache" \
   CLANG_TIDY='true'
 ```
 
-Notice a couple of things: `CCACHE_DIR` is pointed at your local ccache if your local environment matches, and `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path.
+Notice a couple of things: `CCACHE_DIR` uses `"$HOME/.ccache"` (unquoted/double-quoted so your shell expands `$HOME` rather than passing a literal `~`), `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path, and `TARGET_CMAKE_ARGS` should match the exact flags (including `-Werror` and any per-job `EXTRA_CXX_FLAGS` from `.github/workflows/ci.yaml`) of the CI job you are reproducing.
 
 After this finishes (pass or fail), it will output a Docker commit tag that it creates, similar to:
 
@@ -114,10 +115,10 @@ Depending on the situation, you can cherry-pick isolated commits:
 git cherry-pick <commit-hash>
 ```
 
-..., or a range of commits:
+..., or an inclusive range of commits (note the `^` on `<first-commit>` so the first commit itself is included):
 
 ```sh
-git cherry-pick <first-commit>..<last-commit>
+git cherry-pick <first-commit>^..<last-commit>
 ```
 
 ### Backport Pull Requests
