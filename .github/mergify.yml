@@ -17,15 +17,6 @@ pull_request_rules:
         branches:
           - jazzy
 
-  - name: backport to kilted at reviewers discretion
-    conditions:
-      - base=main
-      - "label=backport-kilted"
-    actions:
-      backport:
-        branches:
-          - kilted
-
   - name: ask to resolve conflict
     conditions:
       - conflict
