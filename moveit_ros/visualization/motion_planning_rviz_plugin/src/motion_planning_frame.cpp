@@ -239,7 +239,7 @@ MotionPlanningFrame::MotionPlanningFrame(MotionPlanningDisplay* pdisplay, rviz_c
   connect(ui_->wsize_y, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &MotionPlanningFrame::configChanged);
   connect(ui_->wsize_z, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &MotionPlanningFrame::configChanged);
 
-  QShortcut* copy_object_shortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_C), ui_->collision_objects_list);
+  QShortcut* copy_object_shortcut = new QShortcut(QKeySequence("Ctrl+C"), ui_->collision_objects_list);
   connect(copy_object_shortcut, &QShortcut::activated, this, &MotionPlanningFrame::copySelectedCollisionObject);
 
   ui_->reset_db_button->hide();
