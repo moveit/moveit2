@@ -244,6 +244,18 @@ void PointCloudOctomapUpdater::cloudMsgCallback(const sensor_msgs::msg::PointClo
     last_update_time_ = node_->now();
   }
 
+  // Validate that the declared point grid actually fits in the data buffer before iterating it,
+  // computing the point count in 64-bit to avoid a 32-bit width*height overflow (both are uint32).
+  const std::size_t num_points = static_cast<std::size_t>(cloud_msg->width) * cloud_msg->height;
+  if (cloud_msg->point_step == 0 || cloud_msg->data.size() < num_points * cloud_msg->point_step)
+  {
+    RCLCPP_ERROR(logger_,
+                 "Received a malformed point cloud: data is %zu bytes but %u x %u points of %u bytes were declared; "
+                 "ignoring",
+                 cloud_msg->data.size(), cloud_msg->width, cloud_msg->height, cloud_msg->point_step);
+    return;
+  }
+
   if (monitor_->getMapFrame().empty())
     monitor_->setMapFrame(cloud_msg->header.frame_id);
 
@@ -303,7 +315,7 @@ void PointCloudOctomapUpdater::cloudMsgCallback(const sensor_msgs::msg::PointClo
     filtered_cloud->header = cloud_msg->header;
     sensor_msgs::PointCloud2Modifier pcd_modifier(*filtered_cloud);
     pcd_modifier.setPointCloud2FieldsByString(1, "xyz");
-    pcd_modifier.resize(cloud_msg->width * cloud_msg->height);
+    pcd_modifier.resize(num_points);
 
     // we have created a filtered_out, so we can create the iterators now
     iter_filtered_x = std::make_unique<sensor_msgs::PointCloud2Iterator<float>>(*filtered_cloud, "x");
