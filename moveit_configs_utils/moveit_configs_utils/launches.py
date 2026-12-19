@@ -70,7 +70,7 @@ def generate_moveit_rviz_launch(moveit_config):
     )
     ld.add_action(
         DeclareLaunchArgument(
-            "warehouse_host",
+            "moveit_warehouse_database_path",
             default_value=str(
                 moveit_config.package_path / "default_warehouse_sqlite.db"
             ),
@@ -79,7 +79,7 @@ def generate_moveit_rviz_launch(moveit_config):
     rviz_parameters.append(
         {
             "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
-            "warehouse_host": LaunchConfiguration("warehouse_host"),
+            "warehouse_host": LaunchConfiguration("moveit_warehouse_database_path"),
         }
     )
 
@@ -187,6 +187,9 @@ def generate_warehouse_db_launch(moveit_config):
     # plugin and file to use:
     #   warehouse_plugin = "warehouse_ros_sqlite::DatabaseConnection"
     #   warehouse_host   = <moveit_warehouse_database_path>
+    # move_group.launch.py, moveit_rviz.launch.py and warehouse_db.launch.py all
+    # declare the same moveit_warehouse_database_path argument, so a single
+    # override on the command line reaches all three clients.
     ld.add_action(
         DeclareLaunchArgument(
             "warehouse_plugin",
@@ -269,7 +272,7 @@ def generate_move_group_launch(moveit_config):
     )
     ld.add_action(
         DeclareLaunchArgument(
-            "warehouse_host",
+            "moveit_warehouse_database_path",
             default_value=str(
                 moveit_config.package_path / "default_warehouse_sqlite.db"
             ),
@@ -278,7 +281,7 @@ def generate_move_group_launch(moveit_config):
     move_group_configuration.update(
         {
             "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
-            "warehouse_host": LaunchConfiguration("warehouse_host"),
+            "warehouse_host": LaunchConfiguration("moveit_warehouse_database_path"),
         }
     )
 
