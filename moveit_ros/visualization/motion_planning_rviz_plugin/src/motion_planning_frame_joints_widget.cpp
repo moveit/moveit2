@@ -39,6 +39,7 @@
 
 #include "ui_motion_planning_rviz_plugin_frame_joints.h"
 #include <QPainter>
+#include <algorithm>
 #include <QSlider>
 #include <QEvent>
 #include <QMouseEvent>
@@ -427,15 +428,56 @@ void ProgressBarDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
       const double min = bounds.x();
       const double max = bounds.y();
 
+      // Clamp to [0, 1]: a robot state may hold a position outside its bounds. A zero-width range
+      // would divide by zero (and make the int conversion below undefined), so it shows as empty.
+      const double range = max - min;
+      const double progress_fraction = range > 0.0 ? std::clamp((value - min) / range, 0.0, 1.0) : 0.0;
+
+#ifndef __APPLE__
       QStyleOptionProgressBar opt;
       opt.rect = option.rect;
       opt.minimum = 0;
       opt.maximum = 1000;
-      opt.progress = 1000. * (value - min) / (max - min);
+      opt.progress = static_cast<int>(1000. * progress_fraction);
       opt.text = style_option.text;
       opt.textAlignment = style_option.displayAlignment;
       opt.textVisible = true;
       style->drawControl(QStyle::CE_ProgressBar, &opt, painter);
+#else
+      // Use Manual Drawing Fix for known delegate bug
+      const int bar_width = static_cast<int>(option.rect.width() * progress_fraction);
+
+      // Color Definitions (white label: 12.8:1 on the track, 5.3:1 on the fill)
+      const QColor TRACK_COLOR = QColor(50, 50, 50);
+      const QColor CHUNK_COLOR = QColor(0, 121, 107);
+      const QColor BORDER_COLOR = QColor(100, 100, 100);
+
+      // A delegate must hand the painter back unchanged; it is reused for the next cell.
+      painter->save();
+
+      const QRect inner_rect = option.rect.adjusted(1, 1, -1, -1);
+
+      // Empty Track (Background)
+      painter->fillRect(inner_rect, TRACK_COLOR);
+
+      // Filled Progress Chunk
+      if (bar_width > 0)
+      {
+        QRect progress_rect = inner_rect;
+        progress_rect.setWidth(bar_width - 1);
+        painter->fillRect(progress_rect, CHUNK_COLOR);
+      }
+
+      // Border
+      painter->setPen(QPen(BORDER_COLOR, 1));
+      painter->drawRect(option.rect);
+
+      // Text Label
+      painter->setPen(Qt::white);
+      // Inset the label so it does not touch the cell border
+      painter->drawText(option.rect.adjusted(4, 0, -4, 0), style_option.displayAlignment, style_option.text);
+      painter->restore();
+#endif  // __APPLE__
       return;
     }
   }

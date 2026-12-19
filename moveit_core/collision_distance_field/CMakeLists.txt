@@ -25,7 +25,7 @@ target_link_libraries(
   ${visualization_msgs_TARGETS}
   tf2_eigen::tf2_eigen
   geometric_shapes::geometric_shapes
-  octomap)
+  ${OCTOMAP_LIBRARIES})
 
 install(DIRECTORY include/ DESTINATION include/moveit_core)
 install(
@@ -49,7 +49,7 @@ if(BUILD_TESTING)
     moveit_transforms
     moveit_planning_scene
     geometric_shapes::geometric_shapes
-    octomap
+    ${OCTOMAP_LIBRARIES}
     srdfdom::srdfdom
     resource_retriever::resource_retriever)
 endif()
