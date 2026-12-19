@@ -79,7 +79,9 @@ def generate_moveit_rviz_launch(moveit_config):
     rviz_parameters.append(
         {
             "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
-            "warehouse_host": LaunchConfiguration("moveit_warehouse_database_path"),
+            "warehouse_host": ParameterValue(
+                LaunchConfiguration("moveit_warehouse_database_path"), value_type=str
+            ),
         }
     )
 
@@ -205,7 +207,9 @@ def generate_warehouse_db_launch(moveit_config):
         parameters=[
             {
                 "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
-                "warehouse_host": LaunchConfiguration("moveit_warehouse_database_path"),
+                "warehouse_host": ParameterValue(
+                    LaunchConfiguration("moveit_warehouse_database_path"), value_type=str
+                ),
             }
         ],
         condition=IfCondition(LaunchConfiguration("reset")),
@@ -281,7 +285,9 @@ def generate_move_group_launch(moveit_config):
     move_group_configuration.update(
         {
             "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
-            "warehouse_host": LaunchConfiguration("moveit_warehouse_database_path"),
+            "warehouse_host": ParameterValue(
+                LaunchConfiguration("moveit_warehouse_database_path"), value_type=str
+            ),
         }
     )
 
