@@ -37,6 +37,7 @@
 #include <moveit/collision_detection/collision_matrix.hpp>
 #include <rclcpp/logger.hpp>
 #include <rclcpp/logging.hpp>
+#include <algorithm>
 #include <functional>
 #include <iomanip>
 #include <moveit/utils/logger.hpp>
@@ -241,14 +242,14 @@ void AllowedCollisionMatrix::setEntry(const std::vector<std::string>& names1, co
 
 void AllowedCollisionMatrix::setEntry(const std::string& name, const bool allowed)
 {
-  std::string last = name;
-  for (auto& entry : entries_)
+  std::vector<std::string> known_entries;
+  known_entries.reserve(entries_.size());
+  std::transform(entries_.begin(), entries_.end(), std::back_inserter(known_entries),
+                 [](const auto& kv) { return kv.first; });
+  for (const std::string& other_name : known_entries)
   {
-    if (name != entry.first && last != entry.first)
-    {
-      last = entry.first;
-      setEntry(name, entry.first, allowed);
-    }
+    if (name != other_name)
+      setEntry(name, other_name, allowed);
   }
 }
 
@@ -382,6 +383,8 @@ void AllowedCollisionMatrix::getAllEntryNames(std::vector<std::string>& names) c
   names.clear();
   for (const auto& entry : entries_)
     names.push_back(entry.first);
+
+  std::sort(names.begin(), names.end());
 
   for (const auto& item : default_entries_)
   {
