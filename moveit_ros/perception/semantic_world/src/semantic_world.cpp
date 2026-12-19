@@ -140,15 +140,24 @@ bool SemanticWorld::addTablesToCollisionWorld()
     const std::vector<geometry_msgs::msg::Point>& convex_hull = table_array_.tables[i].convex_hull;
 
     EigenSTL::vector_Vector3d vertices(convex_hull.size());
-    std::vector<unsigned int> triangles((vertices.size() - 2) * 3);
     for (unsigned int j = 0; j < convex_hull.size(); ++j)
       vertices[j] = Eigen::Vector3d(convex_hull[j].x, convex_hull[j].y, convex_hull[j].z);
-    for (unsigned int j = 1; j < triangles.size() - 1; ++j)
+
+    // A triangle fan needs at least three vertices; skip degenerate hulls so that the
+    // (convex_hull.size() - 2) term below cannot underflow (the counts are unsigned).
+    if (convex_hull.size() < 3)
+      continue;
+
+    // Triangulate the convex hull as a fan: triangle t is (vertex 0, t + 1, t + 2) and fills
+    // index slots [3t, 3t + 2]. The previous loop iterated over the scalar element count
+    // (3 * (n - 2)) instead of the triangle count (n - 2) and wrote past the end of the buffer.
+    std::vector<unsigned int> triangles((convex_hull.size() - 2) * 3);
+    for (unsigned int t = 0; t < convex_hull.size() - 2; ++t)
     {
-      unsigned int i3 = j * 3;
-      triangles[i3++] = 0;
-      triangles[i3++] = j;
-      triangles[i3] = j + 1;
+      unsigned int i3 = t * 3;
+      triangles[i3] = 0;
+      triangles[i3 + 1] = t + 1;
+      triangles[i3 + 2] = t + 2;
     }
 
     shapes::Shape* table_shape = shapes::createMeshFromVertices(vertices, triangles);
