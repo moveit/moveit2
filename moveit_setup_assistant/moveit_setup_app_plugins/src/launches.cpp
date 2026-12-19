@@ -75,8 +75,8 @@ void Launches::onInit()
                                                    "configuration package.",
                                                    "setup_assistant", { "moveit_setup_assistant" }));
   available_launch_bundles_.push_back(LaunchBundle("Warehouse DB Launch",
-                                                   "Launch file for starting the warehouse with a default MongoDB.",
-                                                   "warehouse_db", { "warehouse_ros_mongo", "moveit_ros_warehouse" }));
+                                                   "Launch file for starting the warehouse with a default SQLite database.",
+                                                   "warehouse_db", { "warehouse_ros_sqlite", "moveit_ros_warehouse" }));
 
   for (unsigned int i = 0; i < available_launch_bundles_.size(); i++)
   {
