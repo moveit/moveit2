@@ -113,8 +113,12 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
         cls.node = rclpy.create_node("panda_srv_test")
         cls.client = cls.node.create_client(GetPositionIK, SERVICE)
         assert cls.client.wait_for_service(timeout_sec=30.0), SERVICE + " not available"
-        urdf = MoveItConfigsBuilder("moveit_resources_panda").to_dict()["robot_description"]
-        cls.chain = srv_ik_bridge.Chain(urdf, TEST_CONFIG["root_link"], TEST_CONFIG["tip_link"])
+        urdf = MoveItConfigsBuilder("moveit_resources_panda").to_dict()[
+            "robot_description"
+        ]
+        cls.chain = srv_ik_bridge.Chain(
+            urdf, TEST_CONFIG["root_link"], TEST_CONFIG["tip_link"]
+        )
 
     @classmethod
     def tearDownClass(cls):
@@ -149,9 +153,14 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
         for target in TEST_CONFIG["ik_targets"]:
             position, rotation = self.chain.fk(np.array(target, dtype=float))
             response = self.call_ik(position, rotation, seed=target)
-            self.assertEqual(response.error_code.val, 1, "expected SUCCESS for " + str(target))
+            self.assertEqual(
+                response.error_code.val, 1, "expected SUCCESS for " + str(target)
+            )
             solution = dict(
-                zip(response.solution.joint_state.name, response.solution.joint_state.position)
+                zip(
+                    response.solution.joint_state.name,
+                    response.solution.joint_state.position,
+                )
             )
             q = np.array([solution[name] for name in self.chain.joint_names])
             for i, name in enumerate(self.chain.joint_names):
@@ -169,7 +178,9 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
         self.assertEqual(response.error_code.val, -31, "expected NO_IK_SOLUTION")
 
     def test_unknown_link(self):
-        position, rotation = self.chain.fk(np.array(TEST_CONFIG["ik_targets"][0], dtype=float))
+        position, rotation = self.chain.fk(
+            np.array(TEST_CONFIG["ik_targets"][0], dtype=float)
+        )
         response = self.call_ik(position, rotation, link="not_a_link")
         self.assertEqual(response.error_code.val, -18, "expected INVALID_LINK_NAME")
 
@@ -178,4 +189,6 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
 class TestOutcome(unittest.TestCase):
     def test_exit_codes(self, proc_info):
         # The bridge is stopped with SIGINT/SIGTERM when the launch shuts down.
-        launch_testing.asserts.assertExitCodes(proc_info, allowable_exit_codes=[0, -2, -15, 130, 143])
+        launch_testing.asserts.assertExitCodes(
+            proc_info, allowable_exit_codes=[0, -2, -15, 130, 143]
+        )

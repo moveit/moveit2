@@ -67,7 +67,14 @@ def _floats(text, default):
 
 def rpy_to_matrix(rpy):
     r, p, y = rpy
-    cr, sr, cp, sp, cy, sy = np.cos(r), np.sin(r), np.cos(p), np.sin(p), np.cos(y), np.sin(y)
+    cr, sr, cp, sp, cy, sy = (
+        np.cos(r),
+        np.sin(r),
+        np.cos(p),
+        np.sin(p),
+        np.cos(y),
+        np.sin(y),
+    )
     rx = np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
     ry = np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
     rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
@@ -77,11 +84,13 @@ def rpy_to_matrix(rpy):
 def axis_angle_to_matrix(axis, angle):
     x, y, z = axis
     c, s, t = np.cos(angle), np.sin(angle), 1.0 - np.cos(angle)
-    return np.array([
-        [t * x * x + c, t * x * y - s * z, t * x * z + s * y],
-        [t * x * y + s * z, t * y * y + c, t * y * z - s * x],
-        [t * x * z - s * y, t * y * z + s * x, t * z * z + c],
-    ])
+    return np.array(
+        [
+            [t * x * x + c, t * x * y - s * z, t * x * z + s * y],
+            [t * x * y + s * z, t * y * y + c, t * y * z - s * x],
+            [t * x * z - s * y, t * y * z + s * x, t * z * z + c],
+        ]
+    )
 
 
 def quat_xyzw_to_matrix(q):
@@ -90,11 +99,13 @@ def quat_xyzw_to_matrix(q):
     if n < 1e-12:
         return np.eye(3)
     x, y, z, w = q / n
-    return np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-    ])
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+    )
 
 
 def rotation_error(r_target, r_current):
@@ -132,7 +143,9 @@ class Chain:
             xyz = _floats(origin.get("xyz") if origin is not None else None, [0, 0, 0])
             rpy = _floats(origin.get("rpy") if origin is not None else None, [0, 0, 0])
             axis_el = j.find("axis")
-            axis = _floats(axis_el.get("xyz") if axis_el is not None else None, [1, 0, 0])
+            axis = _floats(
+                axis_el.get("xyz") if axis_el is not None else None, [1, 0, 0]
+            )
             norm = np.linalg.norm(axis)
             axis = axis / norm if norm > 1e-12 else np.array([1.0, 0.0, 0.0])
             lim = j.find("limit")
@@ -143,12 +156,26 @@ class Chain:
                 lower = float(lim.get("lower", "-inf"))
                 upper = float(lim.get("upper", "inf"))
             mimic = j.find("mimic")
-            by_child[child] = dict(name=j.get("name"), type=jtype, parent=parent, child=child,
-                                   origin_xyz=xyz, origin_rot=rpy_to_matrix(rpy), axis=axis,
-                                   lower=lower, upper=upper,
-                                   mimic=None if mimic is None else
-                                   (mimic.get("joint"), float(mimic.get("multiplier", 1.0)),
-                                    float(mimic.get("offset", 0.0))))
+            by_child[child] = dict(
+                name=j.get("name"),
+                type=jtype,
+                parent=parent,
+                child=child,
+                origin_xyz=xyz,
+                origin_rot=rpy_to_matrix(rpy),
+                axis=axis,
+                lower=lower,
+                upper=upper,
+                mimic=(
+                    None
+                    if mimic is None
+                    else (
+                        mimic.get("joint"),
+                        float(mimic.get("multiplier", 1.0)),
+                        float(mimic.get("offset", 0.0)),
+                    )
+                ),
+            )
             child_links.add(child)
         if base_link is None:
             roots = sorted(links - child_links)
@@ -172,7 +199,9 @@ class Chain:
         path.reverse()
         self.base_link, self.tip_link = base_link, tip_link
         self.segments = path
-        self.joint_names = [s["name"] for s in path if s["type"] in MOVABLE and s["mimic"] is None]
+        self.joint_names = [
+            s["name"] for s in path if s["type"] in MOVABLE and s["mimic"] is None
+        ]
         index = {n: i for i, n in enumerate(self.joint_names)}
         self.lower = np.array([s["lower"] for s in path if s["name"] in index])
         self.upper = np.array([s["upper"] for s in path if s["name"] in index])
@@ -199,7 +228,9 @@ class Chain:
                 else:
                     idx, mult, off = self._index[s["name"]], 1.0, 0.0
                 kind = 1 if s["type"] == "prismatic" else 2
-            self._segs.append((s["origin_xyz"], s["origin_rot"], s["axis"], kind, idx, mult, off))
+            self._segs.append(
+                (s["origin_xyz"], s["origin_rot"], s["axis"], kind, idx, mult, off)
+            )
 
     def fk(self, q, jacobian=False):
         """Return (position, rotation) of tip in base; optionally the 6xN geometric Jacobian."""
@@ -220,11 +251,13 @@ class Chain:
             else:
                 c, sn, t = np.cos(value), np.sin(value), 1.0 - np.cos(value)
                 x, y, z = axis
-                rot = rot @ np.array([
-                    [t * x * x + c, t * x * y - sn * z, t * x * z + sn * y],
-                    [t * x * y + sn * z, t * y * y + c, t * y * z - sn * x],
-                    [t * x * z - sn * y, t * y * z + sn * x, t * z * z + c],
-                ])
+                rot = rot @ np.array(
+                    [
+                        [t * x * x + c, t * x * y - sn * z, t * x * z + sn * y],
+                        [t * x * y + sn * z, t * y * y + c, t * y * z - sn * x],
+                        [t * x * z - sn * y, t * y * z + sn * x, t * z * z + c],
+                    ]
+                )
         if not jacobian:
             return pos, rot
         jac = np.zeros((6, self.dof))
@@ -247,8 +280,17 @@ _ZERO = np.zeros(3)
 
 
 # --------------------------------------------------------------------------- IK
-def solve_ik(chain, target_pos, target_rot, q_seed=None, timeout=0.1, pos_tol=1e-6, rot_tol=1e-5,
-             max_iters=150, rng=None):
+def solve_ik(
+    chain,
+    target_pos,
+    target_rot,
+    q_seed=None,
+    timeout=0.1,
+    pos_tol=1e-6,
+    rot_tol=1e-5,
+    max_iters=150,
+    rng=None,
+):
     """Damped-least-squares 6-DOF pose IK with joint-limit clamping and random restarts.
 
     Returns (success, q, position_error, orientation_error)."""
@@ -269,7 +311,9 @@ def solve_ik(chain, target_pos, target_rot, q_seed=None, timeout=0.1, pos_tol=1e
             q = np.clip(0.5 * (lo + hi), chain.lower, chain.upper)
         elif attempt % 3 == 0 and np.isfinite(best_cost):
             # local perturbation of the best candidate so far
-            q = np.clip(best_q + rng.normal(0.0, 0.3, chain.dof), chain.lower, chain.upper)
+            q = np.clip(
+                best_q + rng.normal(0.0, 0.3, chain.dof), chain.lower, chain.upper
+            )
         else:
             q = rng.uniform(lo, hi)
         attempt += 1
@@ -304,7 +348,9 @@ def solve_ik(chain, target_pos, target_rot, q_seed=None, timeout=0.1, pos_tol=1e
                     dq *= 0.5 / step
                 q_new = np.clip(q + dq, chain.lower, chain.upper)
                 pos2, rot2 = chain.fk(q_new)
-                new_cost = np.linalg.norm(target_pos - pos2) + np.linalg.norm(rotation_error(target_rot, rot2))
+                new_cost = np.linalg.norm(target_pos - pos2) + np.linalg.norm(
+                    rotation_error(target_rot, rot2)
+                )
                 if new_cost < cost:
                     q, lam, accepted = q_new, max(lam * 0.5, 1e-6), True
                     break
@@ -348,14 +394,22 @@ class IKService:
                 timeout = self.default_timeout
             seed, table = self._seed(request)
             t0 = time.monotonic()
-            ok, q, pe, re = solve_ik(self.chain, target_pos, target_rot, seed, timeout=timeout,
-                                     pos_tol=self.pos_tol * 0.1, rot_tol=self.rot_tol * 0.1)
+            ok, q, pe, re = solve_ik(
+                self.chain,
+                target_pos,
+                target_rot,
+                seed,
+                timeout=timeout,
+                pos_tol=self.pos_tol * 0.1,
+                rot_tol=self.rot_tol * 0.1,
+            )
             if not (ok or (pe <= self.pos_tol and re <= self.rot_tol)):
                 code = NO_IK_SOLUTION
             self.node.get_logger().info(
                 f"GetPositionIK #{self.calls}: link='{link}' code={code} "
                 f"pos_err={pe * 1e3:.3e} mm rot_err={np.degrees(re):.3e} deg "
-                f"time={(time.monotonic() - t0) * 1e3:.2f} ms")
+                f"time={(time.monotonic() - t0) * 1e3:.2f} ms"
+            )
         names, positions = [], []
         if code == SUCCESS:
             names = list(self.chain.joint_names)
@@ -370,7 +424,9 @@ class IKService:
         response.solution.is_diff = code != SUCCESS
         response.error_code.val = code
         if code != SUCCESS:
-            self.node.get_logger().info(f"GetPositionIK #{self.calls}: link='{link}' code={code}")
+            self.node.get_logger().info(
+                f"GetPositionIK #{self.calls}: link='{link}' code={code}"
+            )
         return response
 
 
@@ -380,7 +436,9 @@ def main(argv=None):
     from moveit_msgs.srv import GetPositionIK
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--urdf", default=None, help="URDF file (default: robot_description parameter)")
+    parser.add_argument(
+        "--urdf", default=None, help="URDF file (default: robot_description parameter)"
+    )
     args, ros_args = parser.parse_known_args(argv)
 
     rclpy.init(args=ros_args)
@@ -391,19 +449,33 @@ def main(argv=None):
     node.declare_parameter("service_name", "solve_ik")
     node.declare_parameter("position_tolerance", 1e-5)
     node.declare_parameter("orientation_tolerance", 1e-4)
-    urdf = open(args.urdf).read() if args.urdf else node.get_parameter("robot_description").value
+    urdf = (
+        open(args.urdf).read()
+        if args.urdf
+        else node.get_parameter("robot_description").value
+    )
     if not urdf:
-        node.get_logger().error("no URDF: set --urdf or the robot_description parameter")
+        node.get_logger().error(
+            "no URDF: set --urdf or the robot_description parameter"
+        )
         return 1
-    chain = Chain(urdf, node.get_parameter("base_link").value or None,
-                  node.get_parameter("tip_link").value or None)
+    chain = Chain(
+        urdf,
+        node.get_parameter("base_link").value or None,
+        node.get_parameter("tip_link").value or None,
+    )
     service_name = node.get_parameter("service_name").value
-    handler = IKService(node, chain, node.get_parameter("position_tolerance").value,
-                        node.get_parameter("orientation_tolerance").value)
+    handler = IKService(
+        node,
+        chain,
+        node.get_parameter("position_tolerance").value,
+        node.get_parameter("orientation_tolerance").value,
+    )
     node.create_service(GetPositionIK, service_name, handler.handle)
     node.get_logger().info(
         f"GetPositionIK service '{service_name}' ready: {chain.base_link} -> {chain.tip_link}, "
-        f"joints {chain.joint_names}")
+        f"joints {chain.joint_names}"
+    )
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
