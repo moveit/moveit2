@@ -28,6 +28,9 @@ if(BUILD_TESTING)
   add_ros_test(launch/panda-kdl.test.py ARGS
                "test_binary_dir:=${CMAKE_CURRENT_BINARY_DIR}")
 
+  # srv_kinematics_plugin testing
+  add_ros_test(launch/panda-srv.test.py TIMEOUT 120)
+
   # Run ikfast tests only if the corresponding packages were built TODO
   # (vatanaksoytezer): Enable ikfast tests find_package(fanuc_ikfast_plugin
   # QUIET) if(fanuc_ikfast_plugin_FOUND)
@@ -50,6 +53,7 @@ if(BUILD_TESTING)
     Boost::program_options)
 
   install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
+  install(PROGRAMS srv_ik_bridge.py DESTINATION share/${PROJECT_NAME})
   install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
   install(TARGETS benchmark_ik RUNTIME DESTINATION lib/${PROJECT_NAME})

@@ -1,0 +1,16 @@
+tip_link: "panda_link8"
+root_link: "panda_link0"
+group: "panda_arm"
+
+# External GetPositionIK service served by test/srv_ik_bridge.py
+robot_description_kinematics:
+  panda_arm:
+    kinematics_solver: "srv_kinematics_plugin/SrvKinematicsPlugin"
+    kinematics_solver_service_name: "/srv_ik"
+    kinematics_solver_timeout: 0.05
+
+# Reachable Panda joint configurations used to generate GetPositionIK pose targets
+ik_targets:
+  - [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]
+  - [0.9, 0.3, -0.6, -1.4, 0.5, 2.2, 1.2]
+  - [-0.5, -0.5, 0.3, -2.0, 0.8, 1.8, 1.9]
