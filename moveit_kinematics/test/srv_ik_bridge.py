@@ -37,6 +37,15 @@ Serves moveit_msgs/srv/GetPositionIK for a single serial chain described by the
 URDF in the robot_description parameter (or a URDF file). Depends only on the
 Python standard library, NumPy and ROS 2 (rclpy, moveit_msgs).
 
+Poses must be expressed in the chain base frame: requests whose
+pose_stamped.header.frame_id is neither empty nor the base link (a leading '/'
+is ignored, like KinematicsBase does) fail with FRAME_TRANSFORM_FAILURE.
+Requests with constraints fail closed with GOAL_CONSTRAINTS_VIOLATED because
+this service has no planning scene to evaluate them against. avoid_collisions
+is accepted but ignored (with a warning): SrvKinematicsPlugin hardcodes it to
+true in every request, and in the MoveIt pipeline the collision check runs on
+the caller side through the solution callback of searchPositionIK().
+
 Example:
   ros2 run ... srv_ik_bridge.py --ros-args -p service_name:=/srv_ik \\
       -p base_link:=panda_link0 -p tip_link:=panda_link8 \\
@@ -50,10 +59,15 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
+# moveit_msgs/msg/MoveItErrorCodes values used by this service
 SUCCESS = 1
-NO_IK_SOLUTION = -31
-INVALID_LINK_NAME = -18
 TIMED_OUT = -6
+GOAL_CONSTRAINTS_VIOLATED = -14
+INVALID_ROBOT_STATE = -17
+INVALID_LINK_NAME = -18
+FRAME_TRANSFORM_FAILURE = -21
+GOAL_STATE_INVALID = -27
+NO_IK_SOLUTION = -31
 
 MOVABLE = ("revolute", "continuous", "prismatic")
 
@@ -96,8 +110,8 @@ def axis_angle_to_matrix(axis, angle):
 def quat_xyzw_to_matrix(q):
     q = np.asarray(q, dtype=float)
     n = np.linalg.norm(q)
-    if n < 1e-12:
-        return np.eye(3)
+    if not np.isfinite(n) or n < 1e-12:
+        raise ValueError(f"invalid orientation quaternion {q.tolist()}")
     x, y, z, w = q / n
     return np.array(
         [
@@ -132,10 +146,10 @@ class Chain:
 
     def __init__(self, urdf, base_link=None, tip_link=None):
         root = ET.fromstring(urdf)
-        joints, links, child_links = {}, set(), set()
+        links, child_links = set(), set()
         for link in root.findall("link"):
             links.add(link.get("name"))
-        by_child = {}
+        by_child, by_name = {}, {}
         for j in root.findall("joint"):
             parent = j.find("parent").get("link")
             child = j.find("child").get("link")
@@ -176,6 +190,7 @@ class Chain:
                     )
                 ),
             )
+            by_name[j.get("name")] = by_child[child]
             child_links.add(child)
         if base_link is None:
             roots = sorted(links - child_links)
@@ -197,19 +212,67 @@ class Chain:
             path.append(by_child[link])
             link = by_child[link]["parent"]
         path.reverse()
+        for s in path:
+            if s["type"] not in MOVABLE and s["type"] != "fixed":
+                raise ValueError(f"unsupported joint type {s['type']}")
         self.base_link, self.tip_link = base_link, tip_link
         self.segments = path
         self.joint_names = [
             s["name"] for s in path if s["type"] in MOVABLE and s["mimic"] is None
         ]
         index = {n: i for i, n in enumerate(self.joint_names)}
-        self.lower = np.array([s["lower"] for s in path if s["name"] in index])
-        self.upper = np.array([s["upper"] for s in path if s["name"] in index])
         self._index = index
-        self._prepare()
+        lower = np.array([s["lower"] for s in path if s["name"] in index], dtype=float)
+        upper = np.array([s["upper"] for s in path if s["name"] in index], dtype=float)
+        # Resolve every mimic joint on the path to an independent chain joint
+        # (following chained mimics) and fold its limits into that joint's bounds,
+        # so solutions never drive a mimic joint outside its own limits.
+        self._mimic = {}
         for s in path:
-            if s["type"] not in MOVABLE and s["type"] != "fixed":
-                raise ValueError(f"unsupported joint type {s['type']}")
+            if s["type"] not in MOVABLE or s["mimic"] is None:
+                continue
+            idx, mult, off = self._resolve_mimic(s, by_name, index)
+            self._mimic[s["name"]] = (idx, mult, off)
+            lo, hi = s["lower"], s["upper"]
+            if mult == 0.0:
+                if not lo <= off <= hi:
+                    raise ValueError(
+                        f"mimic joint {s['name']} is fixed at {off}, outside its limits"
+                    )
+                continue
+            qa, qb = (lo - off) / mult, (hi - off) / mult
+            if mult < 0.0:
+                qa, qb = qb, qa
+            lower[idx] = max(lower[idx], qa)
+            upper[idx] = min(upper[idx], qb)
+        if np.any(lower > upper):
+            bad = [self.joint_names[i] for i in np.nonzero(lower > upper)[0]]
+            raise ValueError(
+                f"inconsistent joint limits after applying mimic limits: {bad}"
+            )
+        self.lower, self.upper = lower, upper
+        self._prepare()
+
+    @staticmethod
+    def _resolve_mimic(seg, by_name, index):
+        """Resolve a (possibly chained) mimic to (index, multiplier, offset) of an independent chain joint."""
+        mult, off = 1.0, 0.0
+        src, seen = seg, {seg["name"]}
+        while src["mimic"] is not None:
+            src_name, m, b = src["mimic"]
+            off += mult * b
+            mult *= m
+            if src_name in seen:
+                raise ValueError(f"mimic cycle at joint {seg['name']}")
+            seen.add(src_name)
+            if src_name not in by_name:
+                raise ValueError(f"joint {seg['name']} mimics unknown joint {src_name}")
+            src = by_name[src_name]
+        if src["name"] not in index:
+            raise ValueError(
+                f"joint {seg['name']} mimics {src['name']}, which is not an independent chain joint"
+            )
+        return index[src["name"]], mult, off
 
     @property
     def dof(self):
@@ -220,11 +283,10 @@ class Chain:
         self._segs = []
         for s in self.segments:
             if s["type"] == "fixed":
-                kind, idx, mult, off = 0, -1, 1.0, 0.0
+                kind, idx, mult, off = 0, -1, 0.0, 0.0
             else:
                 if s["mimic"] is not None:
-                    src, mult, off = s["mimic"]
-                    idx = self._index.get(src, -1)
+                    idx, mult, off = self._mimic[s["name"]]
                 else:
                     idx, mult, off = self._index[s["name"]], 1.0, 0.0
                 kind = 1 if s["type"] == "prismatic" else 2
@@ -242,10 +304,10 @@ class Chain:
             rot = rot @ origin_rot
             if kind == 0:
                 continue
-            value = mult * (q[idx] if idx >= 0 else 0.0) + off
+            value = mult * q[idx] + off
             a = rot @ axis
             if jacobian:
-                cols.append((kind, idx, a, pos))
+                cols.append((kind, idx, mult, a, pos))
             if kind == 1:
                 pos = pos + a * value
             else:
@@ -261,17 +323,16 @@ class Chain:
         if not jacobian:
             return pos, rot
         jac = np.zeros((6, self.dof))
-        for kind, idx, a, origin in cols:
-            if idx < 0:
-                continue
+        for kind, idx, mult, a, origin in cols:
+            # d(value)/d(q[idx]) = mult, so mimic joints scale their column by it
             if kind == 1:
-                jac[:3, idx] += a
+                jac[:3, idx] += mult * a
             else:
                 d = pos - origin
-                jac[0, idx] += a[1] * d[2] - a[2] * d[1]
-                jac[1, idx] += a[2] * d[0] - a[0] * d[2]
-                jac[2, idx] += a[0] * d[1] - a[1] * d[0]
-                jac[3:, idx] += a
+                jac[0, idx] += mult * (a[1] * d[2] - a[2] * d[1])
+                jac[1, idx] += mult * (a[2] * d[0] - a[0] * d[2])
+                jac[2, idx] += mult * (a[0] * d[1] - a[1] * d[0])
+                jac[3:, idx] += mult * a
         return pos, rot, jac
 
 
@@ -368,6 +429,7 @@ class IKService:
         self.pos_tol, self.rot_tol = pos_tol, rot_tol
         self.default_timeout = default_timeout
         self.calls = 0
+        self.warned_avoid_collisions = False
 
     def _seed(self, request):
         js = request.ik_request.robot_state.joint_state
@@ -376,23 +438,59 @@ class IKService:
             return None, table
         return np.array([table.get(n, 0.0) for n in self.chain.joint_names]), table
 
+    def _validate(self, ik, target_pos, quat, seed):
+        """Return SUCCESS or the MoveItErrorCodes value rejecting this request."""
+        link = ik.ik_link_name
+        if link and link != self.chain.tip_link:
+            return INVALID_LINK_NAME
+        # No TF is available: accept only poses already in the chain base frame
+        # (KinematicsBase strips leading '/' from frames, so do the same).
+        frame = ik.pose_stamped.header.frame_id.lstrip("/")
+        if frame and frame != self.chain.base_link:
+            return FRAME_TRANSFORM_FAILURE
+        c = ik.constraints
+        if (
+            c.joint_constraints
+            or c.position_constraints
+            or c.orientation_constraints
+            or c.visibility_constraints
+        ):
+            # Fail closed: without a planning scene constraints cannot be checked.
+            return GOAL_CONSTRAINTS_VIOLATED
+        if ik.avoid_collisions and not self.warned_avoid_collisions:
+            # SrvKinematicsPlugin hardcodes avoid_collisions=true; the collision
+            # check runs caller-side via its solution callback, so keep solving.
+            self.warned_avoid_collisions = True
+            self.node.get_logger().warning(
+                "avoid_collisions requested, but this service has no planning scene; "
+                "solutions are only checked against joint limits"
+            )
+        if not (np.all(np.isfinite(target_pos)) and np.all(np.isfinite(quat))):
+            return GOAL_STATE_INVALID
+        if seed is not None and not np.all(np.isfinite(seed)):
+            return INVALID_ROBOT_STATE
+        return SUCCESS
+
     def handle(self, request, response):
         self.calls += 1
         ik = request.ik_request
         link = ik.ik_link_name
-        code = SUCCESS
         q = None
-        if link and link != self.chain.tip_link:
-            code = INVALID_LINK_NAME
-        else:
-            p = ik.pose_stamped.pose.position
-            o = ik.pose_stamped.pose.orientation
-            target_pos = np.array([p.x, p.y, p.z])
-            target_rot = quat_xyzw_to_matrix([o.x, o.y, o.z, o.w])
+        p = ik.pose_stamped.pose.position
+        o = ik.pose_stamped.pose.orientation
+        target_pos = np.array([p.x, p.y, p.z])
+        quat = np.array([o.x, o.y, o.z, o.w])
+        seed, _ = self._seed(request)
+        code = self._validate(ik, target_pos, quat, seed)
+        if code == SUCCESS:
+            try:
+                target_rot = quat_xyzw_to_matrix(quat)
+            except ValueError:
+                code = GOAL_STATE_INVALID
+        if code == SUCCESS:
             timeout = ik.timeout.sec + ik.timeout.nanosec * 1e-9
             if timeout <= 0.0:
                 timeout = self.default_timeout
-            seed, table = self._seed(request)
             t0 = time.monotonic()
             ok, q, pe, re = solve_ik(
                 self.chain,

@@ -14,3 +14,18 @@ ik_targets:
   - [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]
   - [0.9, 0.3, -0.6, -1.4, 0.5, 2.2, 1.2]
   - [-0.5, -0.5, 0.3, -2.0, 0.8, 1.8, 1.9]
+
+# Independent panda_link8-in-panda_link0 reference poses for the ik_targets above,
+# computed from the <origin>/<axis> data in moveit_resources panda.urdf with
+# pytransform3d.urdf.UrdfTransformManager (a URDF parser and forward-kinematics
+# implementation independent of test/srv_ik_bridge.py).
+fk_references:
+  - joints: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]
+    position: [0.30701957, 0.0, 0.590269558]
+    orientation_xyzw: [0.923955699, -0.382499497, 0.0, 0.0]
+  - joints: [0.9, 0.3, -0.6, -1.4, 0.5, 2.2, 1.2]
+    position: [0.623218185, 0.276762271, 0.622723875]
+    orientation_xyzw: [-0.831517324, 0.461037151, -0.089578272, 0.296646961]
+  - joints: [-0.5, -0.5, 0.3, -2.0, 0.8, 1.8, 1.9]
+    position: [0.433578442, 0.01128076, 0.688429551]
+    orientation_xyzw: [-0.429957394, 0.833169559, 0.150028062, 0.313778117]

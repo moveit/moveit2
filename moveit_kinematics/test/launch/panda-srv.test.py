@@ -125,20 +125,26 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
         cls.node.destroy_node()
         rclpy.shutdown()
 
-    def call_ik(self, position, rotation, link=None, seed=None):
+    def call_ik(
+        self, position, rotation, link=None, seed=None, frame=None, quaternion=None
+    ):
         request = GetPositionIK.Request()
         ik = request.ik_request
         ik.group_name = TEST_CONFIG["group"]
         ik.ik_link_name = TEST_CONFIG["tip_link"] if link is None else link
-        ik.pose_stamped.header.frame_id = TEST_CONFIG["root_link"]
+        ik.pose_stamped.header.frame_id = (
+            TEST_CONFIG["root_link"] if frame is None else frame
+        )
         pose = Pose()
         pose.position.x, pose.position.y, pose.position.z = map(float, position)
+        if quaternion is None:
+            quaternion = quaternion_from_rotation(rotation)
         (
             pose.orientation.x,
             pose.orientation.y,
             pose.orientation.z,
             pose.orientation.w,
-        ) = map(float, quaternion_from_rotation(rotation))
+        ) = map(float, quaternion)
         ik.pose_stamped.pose = pose
         ik.timeout.nanosec = 200000000
         if seed is not None:
@@ -148,6 +154,28 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
         rclpy.spin_until_future_complete(self.node, future, timeout_sec=10.0)
         self.assertTrue(future.done(), "GetPositionIK call timed out")
         return future.result()
+
+    def test_fk_matches_independent_references(self):
+        """Chain.fk must reproduce reference poses computed independently of Chain.fk.
+
+        The references in panda-srv-test.yaml were computed from the URDF with
+        pytransform3d, so a systematic FK error cannot cancel out the way it
+        would in the IK round-trip checks below.
+        """
+        for reference in TEST_CONFIG["fk_references"]:
+            position, rotation = self.chain.fk(
+                np.array(reference["joints"], dtype=float)
+            )
+            expected_position = np.array(reference["position"])
+            expected_quaternion = np.array(reference["orientation_xyzw"])
+            self.assertLess(np.linalg.norm(position - expected_position), 1e-6)
+            quaternion = np.array(quaternion_from_rotation(rotation))
+            # q and -q describe the same rotation; compare components up to sign
+            difference = min(
+                np.linalg.norm(quaternion - expected_quaternion),
+                np.linalg.norm(quaternion + expected_quaternion),
+            )
+            self.assertLess(difference, 1e-6)
 
     def test_reachable_poses(self):
         for target in TEST_CONFIG["ik_targets"]:
@@ -183,6 +211,29 @@ class TestSrvKinematicsPluginService(unittest.TestCase):
         )
         response = self.call_ik(position, rotation, link="not_a_link")
         self.assertEqual(response.error_code.val, -18, "expected INVALID_LINK_NAME")
+
+    def test_unknown_frame(self):
+        position, rotation = self.chain.fk(
+            np.array(TEST_CONFIG["ik_targets"][0], dtype=float)
+        )
+        response = self.call_ik(position, rotation, frame="not_a_frame")
+        self.assertEqual(
+            response.error_code.val, -21, "expected FRAME_TRANSFORM_FAILURE"
+        )
+
+    def test_non_finite_position(self):
+        position, rotation = self.chain.fk(
+            np.array(TEST_CONFIG["ik_targets"][0], dtype=float)
+        )
+        response = self.call_ik([float("nan"), position[1], position[2]], rotation)
+        self.assertEqual(response.error_code.val, -27, "expected GOAL_STATE_INVALID")
+
+    def test_zero_norm_quaternion(self):
+        position, rotation = self.chain.fk(
+            np.array(TEST_CONFIG["ik_targets"][0], dtype=float)
+        )
+        response = self.call_ik(position, rotation, quaternion=[0.0, 0.0, 0.0, 0.0])
+        self.assertEqual(response.error_code.val, -27, "expected GOAL_STATE_INVALID")
 
 
 @launch_testing.post_shutdown_test()
