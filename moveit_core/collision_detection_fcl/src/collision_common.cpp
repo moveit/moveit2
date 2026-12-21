@@ -799,6 +799,10 @@ FCLGeometryConstPtr createCollisionGeometry(const shapes::ShapeConstPtr& shape, 
   // when we attach/detach objects that are in the world
   if (std::is_same<T, moveit::core::AttachedBody>::value)
   {
+    // Drop expired mesh BVHs before allocating another one. Cache hits skip this scan.
+    if (shape->type == shapes::MESH)
+      cache.bumpUseCount(true);
+
     // get the cache that corresponds to objects; maybe this attached object used to be a world object
     FCLShapeCache& othercache = getShapeCache<BV, World::Object>();
 
