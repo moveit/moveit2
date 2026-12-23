@@ -266,6 +266,45 @@ TYPED_TEST_P(CollisionDetectorPandaTest, DistanceWorld)
   EXPECT_NEAR(res.distance, 0.029, 0.01);
 }
 
+/** \brief Tests that a self check and a world check on the same result report the smaller of the two distances */
+TYPED_TEST_P(CollisionDetectorPandaTest, DistanceSelfAndWorld)
+{
+  collision_detection::CollisionRequest req;
+  req.distance = true;
+
+  collision_detection::CollisionResult self_res;
+  this->cenv_->checkSelfCollision(req, self_res, *this->robot_state_, *this->acm_);
+  ASSERT_FALSE(self_res.collision);
+
+  // Place a box in front of the robot hand: first closer than the robot links are to each other, then further away
+  const shapes::ShapeConstPtr shape = std::make_shared<const shapes::Box>(0.1, 0.1, 0.1);
+  for (const double x : { 0.41, 0.46 })
+  {
+    SCOPED_TRACE("box at x = " + std::to_string(x));
+    Eigen::Isometry3d pos{ Eigen::Isometry3d::Identity() };
+    pos.translation() = Eigen::Vector3d(x, 0.0, 0.55);
+    this->cenv_->getWorld()->removeObject("box");
+    this->cenv_->getWorld()->addToObject("box", pos, shape, Eigen::Isometry3d::Identity());
+
+    collision_detection::CollisionResult world_res;
+    this->cenv_->checkRobotCollision(req, world_res, *this->robot_state_, *this->acm_);
+    ASSERT_FALSE(world_res.collision);
+    const bool box_is_closest = x < 0.43;
+    ASSERT_EQ(world_res.distance < self_res.distance, box_is_closest);
+    const double expected_distance = std::min(self_res.distance, world_res.distance);
+
+    collision_detection::CollisionResult self_then_world_res;
+    this->cenv_->checkSelfCollision(req, self_then_world_res, *this->robot_state_, *this->acm_);
+    this->cenv_->checkRobotCollision(req, self_then_world_res, *this->robot_state_, *this->acm_);
+    EXPECT_NEAR(self_then_world_res.distance, expected_distance, 1e-6);
+
+    collision_detection::CollisionResult world_then_self_res;
+    this->cenv_->checkRobotCollision(req, world_then_self_res, *this->robot_state_, *this->acm_);
+    this->cenv_->checkSelfCollision(req, world_then_self_res, *this->robot_state_, *this->acm_);
+    EXPECT_NEAR(world_then_self_res.distance, expected_distance, 1e-6);
+  }
+}
+
 template <class CollisionAllocatorType>
 class DistanceCheckPandaTest : public CollisionDetectorPandaTest<CollisionAllocatorType>
 {
@@ -376,7 +415,8 @@ TYPED_TEST_P(DistanceFullPandaTest, DistancePoints)
 }
 
 REGISTER_TYPED_TEST_SUITE_P(CollisionDetectorPandaTest, InitOK, DefaultNotInCollision, LinksInCollision,
-                            RobotWorldCollision_1, RobotWorldCollision_2, PaddingTest, DistanceSelf, DistanceWorld);
+                            RobotWorldCollision_1, RobotWorldCollision_2, PaddingTest, DistanceSelf, DistanceWorld,
+                            DistanceSelfAndWorld);
 
 REGISTER_TYPED_TEST_SUITE_P(DistanceCheckPandaTest, DistanceSingle);
 

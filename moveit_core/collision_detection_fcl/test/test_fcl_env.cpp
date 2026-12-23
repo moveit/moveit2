@@ -227,6 +227,33 @@ TEST_F(CollisionDetectionEnvTest, PaddingTest)
   ASSERT_FALSE(res.collision);
 }
 
+/** \brief The detailed distance data of a combined check describes the closest pair, whichever check found it. */
+TEST_F(CollisionDetectionEnvTest, DetailedDistanceSelfAndWorld)
+{
+  collision_detection::CollisionRequest req;
+  req.distance = true;
+  req.detailed_distance = true;
+
+  // Adding the box right in front of the robot hand, closer to the robot than its own links are to each other
+  const shapes::ShapeConstPtr shape = std::make_shared<const shapes::Box>(0.1, 0.1, 0.1);
+  Eigen::Isometry3d pos{ Eigen::Isometry3d::Identity() };
+  pos.translation() = Eigen::Vector3d(0.41, 0.0, 0.55);
+  c_env_->getWorld()->addToObject("box", shape, pos);
+
+  collision_detection::CollisionResult world_res;
+  c_env_->checkRobotCollision(req, world_res, *robot_state_, *acm_);
+  ASSERT_FALSE(world_res.collision);
+
+  collision_detection::CollisionResult res;
+  c_env_->checkRobotCollision(req, res, *robot_state_, *acm_);
+  c_env_->checkSelfCollision(req, res, *robot_state_, *acm_);
+  ASSERT_FALSE(res.collision);
+  EXPECT_DOUBLE_EQ(res.distance, world_res.distance);
+  EXPECT_DOUBLE_EQ(res.distance_result.minimum_distance.distance, res.distance);
+  const std::string(&link_names)[2] = res.distance_result.minimum_distance.link_names;
+  EXPECT_TRUE(link_names[0] == "box" || link_names[1] == "box") << link_names[0] << " and " << link_names[1];
+}
+
 /** \brief Continuous self collision checks of the robot.
  *
  *  Functionality not supported yet. */
