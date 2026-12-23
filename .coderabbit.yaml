@@ -3,7 +3,10 @@
 # CodeRabbit also reads AGENTS.md, CLAUDE.md, GEMINI.md, and .claude/rules/ as code guidelines by default.
 reviews:
   profile: chill
-  request_changes_workflow: false
+  # Request changes for blocking findings and automatically approve on GitHub
+  # once all required review threads are resolved and the latest commit is reviewed.
+  auto_approvals:
+    enabled: true
   auto_review:
     enabled: true
     # Each push to a reviewed PR gets an incremental review of the new commits.

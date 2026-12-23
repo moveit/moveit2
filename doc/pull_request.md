@@ -19,7 +19,9 @@ This makes it much more likely to get your changes merged soon, because if maint
 
 ### Addressing Automated Review Comments
 
-Contributors who open pull requests are expected to review automated/AI review comments (such as CodeRabbit findings) and address them if they are valid -- before expecting a maintainer merge. For each finding, either apply the suggested change or reply in the review thread explaining why the comment is declined.
+Contributors who open pull requests are expected to review automated/AI review comments (such as CodeRabbit findings) and ensure **no unresolved review comments remain** before expecting a maintainer merge. For each finding, either apply the suggested change or reply in the review thread explaining why the comment is declined, and mark the thread as resolved once addressed (do not post `@coderabbitai resolve`, as that closes every thread regardless of whether each finding was addressed).
+
+The repository's [`.coderabbit.yaml`](../.coderabbit.yaml) configures CodeRabbit to request changes for blocking findings and automatically approve on GitHub once all required review threads are resolved and the latest commit has been reviewed (note that if auto-review pauses after repeated commits, comment `@coderabbitai review` to trigger a review).
 
 ### Maintainer Edits to PR Branches
 

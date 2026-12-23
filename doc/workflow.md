@@ -78,7 +78,7 @@ To re-create this job locally, you'll need a checkout of `moveit2` at the commit
   test ! -e /tmp/resources &&
   test ! -e fanuc_ikfast_plugin &&
   test ! -e panda_ikfast_plugin &&
-  moveit_kinematics/test/test_ikfast_plugins.sh
+  env -u PYTHONPATH moveit_kinematics/test/test_ikfast_plugins.sh
 ) && \
 ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
   DOCKER_IMAGE='moveit/moveit2:lyrical-ci-testing' \
@@ -95,7 +95,7 @@ ros2 run industrial_ci rerun_ci ~/ws_moveit/src/moveit2 \
 ```
 
 Notice a couple of things:
-- For jobs with `IKFAST_TEST=true`, run `moveit_kinematics/test/test_ikfast_plugins.sh` on the host **before** invoking `industrial_ci` (matching `.github/workflows/ci.yaml`), because the generator invokes `docker build`/`docker run` and `industrial_ci` does not forward the host Docker socket into the CI container by default. Use a clean/separate checkout (the `test ! -e ...` guards abort before overwriting pre-existing `fanuc_ikfast_plugin` or `panda_ikfast_plugin` directories or running `rerun_ci` without IKFast coverage, and do not delete unverified `/tmp/resources` files). On retries, verify `/tmp/resources` is the earlier `moveit_resources` clone before removing it, and remove only the newly generated `fanuc_ikfast_plugin` and `panda_ikfast_plugin` directories created by the rerun when finished. `BEFORE_CLANG_TIDY_CHECKS` excludes the generated plugins from `clang-tidy`.
+- For jobs with `IKFAST_TEST=true`, run `env -u PYTHONPATH moveit_kinematics/test/test_ikfast_plugins.sh` on the host **before** invoking `industrial_ci` (matching `.github/workflows/ci.yaml`), because the generator invokes `docker build`/`docker run` and `industrial_ci` does not forward the host Docker socket into the CI container by default. Unsetting `PYTHONPATH` matches the unsourced GitHub Actions host runner so `create_ikfast_moveit_plugin.py` falls back to treating `--pkg $PWD/...` as a filesystem path instead of `ament_index_python` raising `ValueError` on an absolute path when a ROS 2 environment is sourced. Use a clean/separate checkout (the `test ! -e ...` guards abort before overwriting pre-existing `fanuc_ikfast_plugin` or `panda_ikfast_plugin` directories or running `rerun_ci` without IKFast coverage, and do not delete unverified `/tmp/resources` files). On retries, verify `/tmp/resources` is the earlier `moveit_resources` clone before removing it, and remove only the newly generated `fanuc_ikfast_plugin` and `panda_ikfast_plugin` directories created by the rerun when finished. `BEFORE_CLANG_TIDY_CHECKS` excludes the generated plugins from `clang-tidy`.
 - `CCACHE_DIR` uses `"$HOME/.ccache"` (double-quoted so your shell expands `$HOME` rather than passing a literal `~`).
 - `AFTER_SETUP_UPSTREAM_WORKSPACE` uses the default `~/upstream_ws/src/` path from `industrial_ci` instead of the GitHub Actions `$BASEDIR` path.
 - `CLANG_TIDY_BASE_REF='main'` (or your PR's base branch) limits `clang-tidy` to files changed relative to that ref, matching PR jobs in CI (omit it or set it to `''` to check all files).
