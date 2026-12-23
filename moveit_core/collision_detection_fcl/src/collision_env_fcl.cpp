@@ -34,6 +34,8 @@
 
 /* Author: Ioan Sucan, Jens Petit */
 
+#include <algorithm>
+
 #include <moveit/collision_detection_fcl/collision_env_fcl.hpp>
 #include <moveit/collision_detection_fcl/collision_detector_allocator_fcl.hpp>
 #include <moveit/collision_detection_fcl/collision_common.hpp>
@@ -294,13 +296,10 @@ void CollisionEnvFCL::checkSelfCollisionHelper(const CollisionRequest& req, Coll
     dreq.enableGroup(getRobotModel());
     distanceSelf(dreq, dres, state);
     // The result may already contain the distance found by a robot-world check, so keep the smaller one
-    if (dres.minimum_distance.distance < res.distance)
+    res.distance = std::min(res.distance, dres.minimum_distance.distance);
+    if (req.detailed_distance && dres.minimum_distance.distance < res.distance_result.minimum_distance.distance)
     {
-      res.distance = dres.minimum_distance.distance;
-      if (req.detailed_distance)
-      {
-        res.distance_result = dres;
-      }
+      res.distance_result = dres;
     }
   }
 }
@@ -355,13 +354,10 @@ void CollisionEnvFCL::checkRobotCollisionHelper(const CollisionRequest& req, Col
     dreq.enableGroup(getRobotModel());
     distanceRobot(dreq, dres, state);
     // The result may already contain the distance found by a self-collision check, so keep the smaller one
-    if (dres.minimum_distance.distance < res.distance)
+    res.distance = std::min(res.distance, dres.minimum_distance.distance);
+    if (req.detailed_distance && dres.minimum_distance.distance < res.distance_result.minimum_distance.distance)
     {
-      res.distance = dres.minimum_distance.distance;
-      if (req.detailed_distance)
-      {
-        res.distance_result = dres;
-      }
+      res.distance_result = dres;
     }
   }
 }

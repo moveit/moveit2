@@ -252,6 +252,14 @@ TEST_F(CollisionDetectionEnvTest, DetailedDistanceSelfAndWorld)
   EXPECT_DOUBLE_EQ(res.distance_result.minimum_distance.distance, res.distance);
   const std::string(&link_names)[2] = res.distance_result.minimum_distance.link_names;
   EXPECT_TRUE(link_names[0] == "box" || link_names[1] == "box") << link_names[0] << " and " << link_names[1];
+
+  // A result that only has the distance so far still gets the detailed data when it is requested later
+  collision_detection::CollisionResult reused_res;
+  req.detailed_distance = false;
+  c_env_->checkRobotCollision(req, reused_res, *robot_state_, *acm_);
+  req.detailed_distance = true;
+  c_env_->checkRobotCollision(req, reused_res, *robot_state_, *acm_);
+  EXPECT_DOUBLE_EQ(reused_res.distance_result.minimum_distance.distance, world_res.distance);
 }
 
 /** \brief Continuous self collision checks of the robot.
