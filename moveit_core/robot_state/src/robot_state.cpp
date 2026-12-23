@@ -1583,8 +1583,11 @@ bool RobotState::getJacobian(const JointModelGroup* group, const LinkModel* link
     }
     else if (joint_model->getType() == JointModel::PLANAR)
     {
-      jacobian.block<3, 1>(0, i) = root_pose_link.linear() * Eigen::Vector3d(1.0, 0.0, 0.0);
-      jacobian.block<3, 1>(0, i + 1) = root_pose_link.linear() * Eigen::Vector3d(0.0, 1.0, 0.0);
+      // The planar joint translates before it rotates, so remove its own rotation to get the axes of the translation.
+      const Eigen::Matrix3d translation_axes =
+          root_pose_link.linear() * getJointTransform(joint_model).linear().transpose();
+      jacobian.block<3, 1>(0, i) = translation_axes * Eigen::Vector3d(1.0, 0.0, 0.0);
+      jacobian.block<3, 1>(0, i + 1) = translation_axes * Eigen::Vector3d(0.0, 1.0, 0.0);
       jacobian.block<3, 1>(0, i + 2) =
           (root_pose_link.linear() * Eigen::Vector3d(0.0, 0.0, 1.0)).cross(tip_point - root_pose_link.translation());
       jacobian.block<3, 1>(3, i + 2) = root_pose_link.linear() * Eigen::Vector3d(0.0, 0.0, 1.0);
