@@ -355,7 +355,8 @@ struct CollisionResult
   /** \brief Closest distance between two bodies */
   double distance = std::numeric_limits<double>::max();
 
-  /** \brief Distance data for each link */
+  /** \brief Distance data for each link. With FCL, it only covers the checks that requested detailed_distance, so it can
+   * describe another pair than \e distance if only some of the checks on this result requested it */
   DistanceResult distance_result;
 
   /** \brief Number of contacts returned */
