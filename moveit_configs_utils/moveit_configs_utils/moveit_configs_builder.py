@@ -129,11 +129,9 @@ class MoveItConfigs:
         parameters.update(self.sensors_3d)
         parameters.update(self.joint_limits)
         parameters.update(self.moveit_cpp)
-        # Update robot_description_planning with pilz cartesian limits
-        if self.pilz_cartesian_limits:
-            parameters["robot_description_planning"].update(
-                self.pilz_cartesian_limits["robot_description_planning"]
-            )
+        # Merge Cartesian limits into the configured planning parameter namespace.
+        for namespace, limits in self.pilz_cartesian_limits.items():
+            parameters[namespace] = {**parameters.get(namespace, {}), **limits}
         return parameters
 
 
