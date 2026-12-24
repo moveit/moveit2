@@ -9,6 +9,9 @@
   <author email="david@metrorobots.com">David V. Lu!!</author>
 
   <buildtool_depend>ament_cmake_ros</buildtool_depend>
+
+  <build_depend>fmt</build_depend>
+
   <depend>ament_index_cpp</depend>
   <depend>moveit_common</depend>
   <depend>moveit_core</depend>
@@ -20,7 +23,9 @@
   <depend>rviz_rendering</depend>
   <depend>srdfdom</depend>
   <depend>urdf</depend>
-  <depend>fmt</depend>
+  <exec_depend>libfmt</exec_depend> <!-- waiting for https://github.com/ros/rosdistro/pull/56061 -->
+
+  <build_export_depend>fmt</build_export_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
