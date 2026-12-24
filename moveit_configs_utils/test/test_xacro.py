@@ -53,3 +53,42 @@ def test_xacro_with_mappings():
     SetLaunchConfiguration("number", "2000").visit(context)
     SetLaunchConfiguration("postfix", "mypostfix").visit(context)
     assert xacro.perform(context)
+
+
+def test_xacro_describe_mappings():
+    xacro = Xacro(
+        "robot.urdf.xacro",
+        mappings={
+            "literal": "value",
+            ("test_", LaunchConfiguration("robot")): [
+                LaunchConfiguration("prefix"),
+                "_suffix",
+            ],
+        },
+    )
+    description = xacro.describe()
+    assert "robot.urdf.xacro" in description
+    assert "'literal':='value'" in description
+    assert "test_" in description
+    assert "robot" in description
+    assert "prefix" in description
+    assert "_suffix" in description
+
+
+def test_xacro_describe_no_mappings():
+    assert "robot.urdf.xacro" in Xacro("robot.urdf.xacro").describe()
+
+
+def test_xacro_describe_preserves_iterator_mappings():
+    xacro = Xacro(
+        str(Path(__file__).parent / "robot.urdf.xacro"),
+        mappings={
+            iter(["post", "fix"]): iter(["blue"]),
+            "number": "1",
+        },
+    )
+    context = LaunchContext()
+    assert "blue" in xacro.describe()
+    assert "blue" in xacro.describe()
+    assert 'name="link_blue"' in xacro.perform(context)
+    assert 'name="link_blue"' in xacro.perform(context)
