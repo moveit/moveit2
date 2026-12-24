@@ -1126,8 +1126,38 @@ TEST(getJacobian, RevolutePlanarAndPrismaticJoints)
   moveit::core::RobotState state(robot_model);
   const moveit::core::JointModelGroup* jmg = state.getJointModelGroup("base_to_tip");
 
+  // Some made-up numbers, at zero and non-zero robot configurations.
   checkJacobian(state, *jmg, makeVector({ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }),
                 makeVector({ 0.2, 0.05, 0.1, 0.2, 0.3, 0.4 }));
+  checkJacobian(state, *jmg, makeVector({ 0.3, -0.2, 0.7, 0.1, 0.2, 0.3 }),
+                makeVector({ 0.2, 0.05, 0.1, 0.2, 0.3, 0.4 }));
+}
+
+TEST(getJacobian, PlanarJointWithRotatedOrigin)
+{
+  // Planar joint whose translation axes are not aligned with the axes of the group root link.
+  geometry_msgs::msg::Pose planar_origin;
+  planar_origin.orientation.x = planar_origin.orientation.y = 0.5;
+  planar_origin.orientation.z = planar_origin.orientation.w = 0.5;
+  geometry_msgs::msg::Pose revolute_origin;
+  revolute_origin.position.x = 0.4;
+  revolute_origin.orientation.w = 1.0;
+
+  moveit::core::RobotModelBuilder builder("planar_robot", "base_link");
+  builder.addChain("base_link->link_a", "planar", { planar_origin });
+  builder.addChain("link_a->link_b", "revolute", { revolute_origin }, urdf::Vector3(0.0, 1.0, 0.0));
+  builder.addChain("link_b->link_c", "fixed", { revolute_origin });
+  builder.addGroupChain("base_link", "link_c", "base_to_tip");
+  ASSERT_TRUE(builder.isValid());
+
+  moveit::core::RobotState state(builder.build());
+  const moveit::core::JointModelGroup* jmg = state.getJointModelGroup("base_to_tip");
+
+  // Move along each translation axis on its own, then with all joints together.
+  const Eigen::VectorXd joint_values = makeVector({ 0.3, -0.2, 0.7, 0.1 });
+  checkJacobian(state, *jmg, joint_values, makeVector({ 1.0, 0.0, 0.0, 0.0 }));
+  checkJacobian(state, *jmg, joint_values, makeVector({ 0.0, 1.0, 0.0, 0.0 }));
+  checkJacobian(state, *jmg, joint_values, makeVector({ 0.2, 0.05, 0.1, 0.2 }));
 }
 
 TEST(getJacobian, GroupNotAtOrigin)
