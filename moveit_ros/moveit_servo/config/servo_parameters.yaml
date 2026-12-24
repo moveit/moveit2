@@ -106,6 +106,18 @@ servo:
                    Important because ROS may drop some messages."
   }
 
+  incoming_command_future_tolerance: {
+    type: double,
+    default_value: 0.1,
+    description: "Commands stamped more than this far in the future, in seconds, are clamped to the time they \
+                  were received, so they still expire incoming_command_timeout after the publisher stops. \
+                  Small positive skew (e.g. millisecond scheduling jitter or NTP/PTP adjustments between \
+                  machines) is left untouched.",
+    validation: {
+      gt_eq<>: 0.0
+    }
+  }
+
 ################################ TWIST SETTINGS #################################
 
   apply_twist_commands_about_ee_frame: {
