@@ -58,6 +58,9 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_srdf test/test_srdf.cpp)
   target_link_libraries(test_srdf moveit_setup_srdf_plugins)
+  ament_add_gtest(test_default_collisions test/test_default_collisions.cpp)
+  target_link_libraries(test_default_collisions moveit_setup_srdf_plugins
+                        moveit_core::moveit_test_utils)
 endif()
 
 install(
