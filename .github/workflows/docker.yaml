@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ROS_DISTRO: [lyrical, rolling]
+        ROS_DISTRO: [jazzy, lyrical, rolling]
     permissions:
       packages: write
       contents: read
