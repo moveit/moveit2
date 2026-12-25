@@ -22,6 +22,7 @@
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>moveit_configs_utils</test_depend>
   <test_depend>moveit_core</test_depend>
+  <test_depend>moveit_msgs</test_depend>
   <test_depend>moveit_resources_panda_moveit_config</test_depend>
   <test_depend>moveit_ros_planning</test_depend>
   <test_depend>moveit_ros_planning_interface</test_depend>
