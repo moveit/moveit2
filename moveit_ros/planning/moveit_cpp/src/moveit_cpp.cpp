@@ -222,7 +222,12 @@ MoveItCpp::execute(const robot_trajectory::RobotTrajectoryPtr& robot_trajectory,
   // Execute trajectory
   moveit_msgs::msg::RobotTrajectory robot_trajectory_msg;
   robot_trajectory->getRobotTrajectoryMsg(robot_trajectory_msg);
-  trajectory_execution_manager_->push(robot_trajectory_msg, controllers);
+  // execute() would preempt the running execution, which clears the trajectories, and then start a thread on an
+  // empty list that crashes in waitForRobotToStop().
+  if (!trajectory_execution_manager_->push(robot_trajectory_msg, controllers))
+  {
+    return moveit_controller_manager::ExecutionStatus::ABORTED;
+  }
   trajectory_execution_manager_->execute();
   return trajectory_execution_manager_->waitForExecution();
 }
