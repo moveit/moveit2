@@ -48,6 +48,7 @@
 
 #include <urdf_parser/urdf_parser.h>
 #include <geometric_shapes/shape_operations.h>
+#include <geometric_shapes/mesh_operations.h>
 
 /** \brief Brings the panda robot in user defined home position */
 inline void setToHome(moveit::core::RobotState& panda_state)
@@ -320,6 +321,29 @@ TEST_F(CollisionDetectionEnvTest, DISABLED_ContinuousCollisionWorld)
   ASSERT_TRUE(res.collision);
   ASSERT_EQ(res.contact_count, 4u);
   res.clear();
+}
+
+TEST_F(CollisionDetectionEnvTest, ReplaceAttachedMesh)
+{
+  collision_detection::cleanCollisionGeometryCache();
+  moveit::core::RobotState state(robot_model_);
+  state.setToDefaultValues();
+  const Eigen::Isometry3d pose = Eigen::Isometry3d::Identity();
+  auto attach = [&](const std::string& name) {
+    shapes::ShapeConstPtr mesh(shapes::createMeshFromShape(shapes::Box(0.1, 0.1, 0.1)));
+    state.attachBody(name, pose, { mesh }, { pose }, std::set<std::string>{}, "panda_hand");
+    return collision_detection::createCollisionGeometry(mesh, state.getAttachedBody(name), 0);
+  };
+
+  const auto tool = attach("tool");
+  std::weak_ptr<const collision_detection::FCLGeometry> old_part = attach("part");
+  ASSERT_FALSE(old_part.expired());
+  ASSERT_TRUE(state.clearAttachedBody("part"));
+  ASSERT_TRUE(attach("part"));
+  EXPECT_TRUE(old_part.expired());
+
+  const auto* body = state.getAttachedBody("tool");
+  EXPECT_EQ(tool, collision_detection::createCollisionGeometry(body->getShapes().front(), body, 0));
 }
 
 int main(int argc, char** argv)
