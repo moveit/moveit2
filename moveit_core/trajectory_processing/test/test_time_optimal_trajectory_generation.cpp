@@ -42,7 +42,9 @@
 
 #include <atomic>
 #include <cmath>
+#include <string>
 #include <thread>
+#include <utility>
 
 using trajectory_processing::Path;
 using trajectory_processing::TimeOptimalTrajectoryGeneration;
@@ -213,7 +215,7 @@ TEST(time_optimal_trajectory_generation, test2)
   ASSERT_TRUE(trajectory_maybe.has_value());
   const Trajectory& trajectory = trajectory_maybe.value();
 
-  EXPECT_DOUBLE_EQ(1922.1418427445944, trajectory.getDuration());
+  EXPECT_DOUBLE_EQ(1922.1436537985267, trajectory.getDuration());
 
   // Test start matches
   EXPECT_DOUBLE_EQ(1427.0, trajectory.getPosition(0.0)[0]);
@@ -261,7 +263,7 @@ TEST(time_optimal_trajectory_generation, test3)
   ASSERT_TRUE(trajectory_maybe.has_value());
   const Trajectory& trajectory = trajectory_maybe.value();
 
-  EXPECT_DOUBLE_EQ(1919.5597888812974, trajectory.getDuration());
+  EXPECT_DOUBLE_EQ(1919.5597913722672, trajectory.getDuration());
 
   // Test start matches
   EXPECT_DOUBLE_EQ(1427.0, trajectory.getPosition(0.0)[0]);
@@ -430,6 +432,58 @@ TEST(time_optimal_trajectory_generation, AccelerationLimitIsRespected)
     double acceleration = (velocity - previous_velocity).norm() / resample_dt;
     EXPECT_LT(acceleration, max_accelerations.norm() + 1e-3);
     previous_velocity = velocity;
+  }
+}
+
+// The joint accelerations implied by the trajectory's positions must respect the limits everywhere, including inside
+// integration steps that cross the boundary between a straight segment and a circular blend. A polyline whose turns
+// get sharper makes the trajectory decelerate through several such boundaries. With the two lower limits, a backward
+// integration step ends just above a boundary, so the next step must still stop at it.
+TEST(time_optimal_trajectory_generation, AccelerationLimitIsRespectedAcrossBlendBoundaries)
+{
+  std::vector<Eigen::VectorXd> waypoints;
+  Eigen::Vector2d waypoint(0.0, 0.0);
+  double heading = 0.0;
+  waypoints.push_back(waypoint);
+  for (int i = 1; i <= 6; ++i)
+  {
+    waypoint += 0.2 * Eigen::Vector2d(std::cos(heading), std::sin(heading));
+    waypoints.push_back(waypoint);
+    heading += 0.2 * i;
+  }
+  auto path = Path::create(waypoints, /*max_deviation=*/0.02);
+  ASSERT_TRUE(path.has_value());
+  const Eigen::VectorXd max_velocities = Eigen::VectorXd::Constant(2, 10.0);
+
+  for (const double acceleration_limit : { 1.0, 0.56642, 2.01413 })
+  {
+    SCOPED_TRACE("acceleration limit " + std::to_string(acceleration_limit));
+    const Eigen::VectorXd max_accelerations = Eigen::VectorXd::Constant(2, acceleration_limit);
+    auto trajectory = Trajectory::create(*path, max_velocities, max_accelerations, /*time_step=*/0.001);
+    ASSERT_TRUE(trajectory.has_value());
+
+    // A second difference of positions over 2h is a weighted mean of the acceleration over that window, so it can
+    // only exceed the limit where the acceleration itself does. Sampling forward in time keeps getPosition() cheap.
+    const double h = 1e-4;
+    const double duration = trajectory->getDuration();
+    double worst_ratio = 0.0;
+    double worst_time = 0.0;
+    Eigen::VectorXd previous = trajectory->getPosition(0.0);
+    Eigen::VectorXd current = trajectory->getPosition(h);
+    for (double t = h; t < duration - h; t += h)
+    {
+      Eigen::VectorXd next = trajectory->getPosition(t + h);
+      const Eigen::VectorXd acceleration = (next - 2.0 * current + previous) / (h * h);
+      const double ratio = acceleration.cwiseAbs().cwiseQuotient(max_accelerations).maxCoeff();
+      if (ratio > worst_ratio)
+      {
+        worst_ratio = ratio;
+        worst_time = t;
+      }
+      previous = std::move(current);
+      current = std::move(next);
+    }
+    EXPECT_LE(worst_ratio, 1.01) << "largest acceleration relative to its limit at t = " << worst_time;
   }
 }
 
