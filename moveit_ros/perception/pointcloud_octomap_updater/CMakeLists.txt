@@ -37,3 +37,11 @@ target_link_libraries(
   pluginlib::pluginlib)
 
 install(DIRECTORY include/ DESTINATION include/moveit_ros_perception)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_pointcloud_octomap_updater
+                  test/test_pointcloud_octomap_updater.cpp)
+  target_link_libraries(test_pointcloud_octomap_updater
+                        moveit_pointcloud_octomap_updater_core)
+endif()
