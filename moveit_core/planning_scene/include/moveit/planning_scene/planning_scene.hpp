@@ -42,6 +42,7 @@
 #include <moveit/collision_detection/collision_detector_allocator.hpp>
 #include <moveit/collision_detection/world_diff.hpp>
 #include <moveit/collision_detection/collision_env.hpp>
+#include <moveit/collision_detection/occupancy_map.hpp>
 #include <moveit/kinematic_constraints/kinematic_constraint.hpp>
 #include <moveit/kinematics_base/kinematics_base.hpp>
 #include <moveit/robot_trajectory/robot_trajectory.hpp>
@@ -683,7 +684,7 @@ public:
 
   void processOctomapMsg(const octomap_msgs::msg::OctomapWithPose& map);
   void processOctomapMsg(const octomap_msgs::msg::Octomap& map);
-  void processOctomapPtr(const std::shared_ptr<const octomap::OcTree>& octree, const Eigen::Isometry3d& t);
+  void processOctomapPtr(const collision_detection::OccMapTreePtr& octree, const Eigen::Isometry3d& t);
 
   /**
    * \brief Clear all collision objects in planning scene

@@ -34,9 +34,12 @@
 
 /* Author: Ioan Sucan */
 
+#include <chrono>
 #include <cstdint>
+#include <future>
 #include <gtest/gtest.h>
 #include <moveit/collision_detection_fcl/collision_detector_allocator_fcl.hpp>
+#include <moveit/collision_detection/occupancy_map.hpp>
 #include <moveit/planning_scene/planning_scene.hpp>
 #include <moveit/utils/message_checks.hpp>
 #include <moveit/utils/robot_model_test_utils.hpp>
@@ -143,6 +146,38 @@ TEST(PlanningScene, LoadOctomap)
     ps.setPlanningSceneDiffMsg(msg);
     EXPECT_FALSE(static_cast<bool>(ps.getWorld()->getObject(planning_scene::PlanningScene::OCTOMAP_NS)));
   }
+}
+
+// getOctomapMsg() serializes the octomap, so it must hold the octomap's read lock. Otherwise it races with
+// the occupancy map monitor, which updates the tree under the write lock.
+TEST(PlanningScene, GetOctomapMsgLocksOctomap)
+{
+  urdf::ModelInterfaceSharedPtr urdf_model = moveit::core::loadModelInterface("pr2");
+  srdf::ModelSharedPtr srdf_model = std::make_shared<srdf::Model>();
+  planning_scene::PlanningScene ps(urdf_model, srdf_model);
+
+  auto tree = std::make_shared<collision_detection::OccMapTree>(0.1);
+  tree->insertRay(octomap::point3d(0, 0, 0), octomap::point3d(0, 1, 2));
+  ps.processOctomapPtr(tree, Eigen::Isometry3d::Identity());
+
+  std::future<octomap_msgs::msg::OctomapWithPose> result;
+  {
+    // Simulate the monitor updating the tree: hold the write lock while the scene is serialized.
+    auto write_lock = tree->writing();
+    result = std::async(std::launch::async, [&ps] {
+      octomap_msgs::msg::OctomapWithPose msg;
+      EXPECT_TRUE(ps.getOctomapMsg(msg));
+      return msg;
+    });
+    // Without locking, getOctomapMsg() completes immediately while the tree is being "written".
+    EXPECT_EQ(result.wait_for(std::chrono::milliseconds(200)), std::future_status::timeout)
+        << "getOctomapMsg() read the octomap while it was write-locked";
+  }
+  // Once the write lock is released, the call must complete with the real data.
+  ASSERT_EQ(result.wait_for(std::chrono::seconds(10)), std::future_status::ready);
+  const octomap_msgs::msg::OctomapWithPose msg = result.get();
+  EXPECT_EQ(msg.octomap.id, "OcTree");
+  EXPECT_FALSE(msg.octomap.data.empty());
 }
 
 TEST(PlanningScene, LoadRestoreDiff)
