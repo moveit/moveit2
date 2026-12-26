@@ -10,13 +10,14 @@ target_link_libraries(
   moveit_move_group_interface
   moveit_common_planning_interface_objects
   moveit_planning_scene_interface
-  ${Boost_THREAD_LIBRARY}
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  moveit_ros_move_group::moveit_ros_move_group
-  moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  moveit_ros_planning::moveit_ros_planning
-  moveit_ros_warehouse::moveit_ros_warehouse)
+  #${Boost_THREAD_LIBRARY}
+  #moveit_core::moveit_core
+  #${moveit_msgs_TARGETS}
+  #moveit_ros_move_group::moveit_ros_move_group
+  #moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
+  #moveit_ros_planning::moveit_ros_planning
+  moveit_ros_warehouse::moveit_ros_warehouse
+  )
 
 # TODO (ddengster) : port wrap_python_move_group
 # add_library(moveit_move_group_interface_python src/wrap_python_move_group.cpp)
