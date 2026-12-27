@@ -75,19 +75,14 @@ TrajectoryExecutionManager::TrajectoryExecutionManager(const rclcpp::Node::Share
 
 TrajectoryExecutionManager::~TrajectoryExecutionManager()
 {
-<<<<<<< HEAD
   run_continuous_execution_thread_ = false;
-=======
   // Stop receiving execution events first: receiveEvent() runs on the outer node's executor and calls stopExecution()
   event_topic_subscriber_.reset();
->>>>>>> b9f59f1 (Fix trajectory execution manager shutdown segfault (#3828))
   stopExecution(true);
-  private_executor_->cancel();
+  if (private_executor_)
+    private_executor_->cancel();
   if (private_executor_thread_.joinable())
     private_executor_thread_.join();
-<<<<<<< HEAD
-  private_executor_.reset();
-=======
 
   // Release the controller manager and its node in this order
   // to prevent segfaults on shutdown.
@@ -95,7 +90,6 @@ TrajectoryExecutionManager::~TrajectoryExecutionManager()
   private_executor_.reset();
   controller_manager_.reset();
   controller_mgr_node_.reset();
->>>>>>> b9f59f1 (Fix trajectory execution manager shutdown segfault (#3828))
 }
 
 void TrajectoryExecutionManager::initialize()
@@ -211,15 +205,6 @@ void TrajectoryExecutionManager::initialize()
       EXECUTION_EVENT_TOPIC, rclcpp::ServicesQoS(),
       [this](const std_msgs::msg::String::ConstSharedPtr& event) { return receiveEvent(event); }, options);
 
-<<<<<<< HEAD
-  controller_mgr_node_->get_parameter("trajectory_execution.execution_duration_monitoring",
-                                      execution_duration_monitoring_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_execution_duration_scaling",
-                                      allowed_execution_duration_scaling_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_goal_duration_margin",
-                                      allowed_goal_duration_margin_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_start_tolerance", allowed_start_tolerance_);
-=======
   // controller_mgr_node_ is null if no controller manager plugin was selected. It exists if the selected plugin failed
   // to load.
   if (controller_mgr_node_)
@@ -231,12 +216,7 @@ void TrajectoryExecutionManager::initialize()
     controller_mgr_node_->get_parameter("trajectory_execution.allowed_goal_duration_margin",
                                         allowed_goal_duration_margin_);
     controller_mgr_node_->get_parameter("trajectory_execution.allowed_start_tolerance", allowed_start_tolerance_);
-    controller_mgr_node_->get_parameter("trajectory_execution.control_multi_dof_joint_variables",
-                                        control_multi_dof_joint_variables_);
   }
-
-  initializeAllowedStartToleranceJoints();
->>>>>>> b9f59f1 (Fix trajectory execution manager shutdown segfault (#3828))
 
   if (manage_controllers_)
     RCLCPP_INFO(LOGGER, "Trajectory execution is managing controllers");

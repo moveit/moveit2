@@ -39,9 +39,9 @@
 
 #include <rclcpp/rclcpp.hpp>
 
-#include <moveit/planning_scene_monitor/current_state_monitor.hpp>
-#include <moveit/trajectory_execution_manager/trajectory_execution_manager.hpp>
-#include <moveit/utils/robot_model_test_utils.hpp>
+#include <moveit/planning_scene_monitor/current_state_monitor.h>
+#include <moveit/trajectory_execution_manager/trajectory_execution_manager.h>
+#include <moveit/utils/robot_model_test_utils.h>
 
 #include <memory>
 #include <string>
