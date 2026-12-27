@@ -194,7 +194,7 @@ class TestCollisionResult(unittest.TestCase):
     def test_planning_scene_check_collision(self):
         """Test running check_collision and reading contacts and cost_sources."""
         from geometry_msgs.msg import Pose
-        from moveit_msgs.msg import CollisionObject
+        from moveit_msgs.msg import AttachedCollisionObject, CollisionObject
         from shape_msgs.msg import SolidPrimitive
 
         robot_model = get_robot_model()
@@ -210,6 +210,15 @@ class TestCollisionResult(unittest.TestCase):
         pose.position.z = 0.0
         pose.orientation.w = 1.0
 
+        aco = AttachedCollisionObject()
+        aco.link_name = 'panda_link0'
+        aco.object.header.frame_id = 'panda_link0'
+        aco.object.id = 'attached_box'
+        aco.object.primitives.append(box)
+        aco.object.primitive_poses.append(pose)
+        aco.object.operation = CollisionObject.ADD
+        scene.process_attached_collision_object(aco)
+
         co = CollisionObject()
         co.header.frame_id = scene.planning_frame
         co.id = 'test_obstacle'
@@ -217,6 +226,7 @@ class TestCollisionResult(unittest.TestCase):
         co.primitive_poses.append(pose)
         co.operation = CollisionObject.ADD
         scene.apply_collision_object(co)
+        scene.current_state.update()
 
         req = CollisionRequest()
         req.contacts = True
