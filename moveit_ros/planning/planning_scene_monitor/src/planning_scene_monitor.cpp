@@ -131,12 +131,16 @@ PlanningSceneMonitor::PlanningSceneMonitor(const rclcpp::Node::SharedPtr& node,
 
 PlanningSceneMonitor::~PlanningSceneMonitor()
 {
-  if (scene_)
-  {
-    scene_->setCollisionObjectUpdateCallback(collision_detection::World::ObserverCallbackFn());
-    scene_->setAttachedBodyUpdateCallback(moveit::core::AttachedBodyCallback());
-  }
+  // Stop the publishing thread first: it swaps scene_'s callbacks while processing an update
   stopPublishingPlanningScene();
+  {
+    std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_);
+    if (scene_)
+    {
+      scene_->setCollisionObjectUpdateCallback(collision_detection::World::ObserverCallbackFn());
+      scene_->setAttachedBodyUpdateCallback(moveit::core::AttachedBodyCallback());
+    }
+  }
   stopStateMonitor();
   stopWorldGeometryMonitor();
   stopSceneMonitor();
@@ -246,6 +250,10 @@ void PlanningSceneMonitor::initialize(const planning_scene::PlanningScenePtr& sc
 
   // start executor on a different thread now
   private_executor_thread_ = std::thread([this]() { private_executor_->spin(); });
+  // The destructor's private_executor_->cancel() has no effect if spin() hasn't started yet, and spin() would then
+  // never return, so wait for it to start
+  while (!private_executor_->is_spinning() && rclcpp::ok())
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
 
   auto declare_parameter = [this](const std::string& param_name, auto default_val,
                                   const std::string& description) -> auto
@@ -424,10 +432,15 @@ void PlanningSceneMonitor::monitorDiffs(bool flag)
 
 void PlanningSceneMonitor::stopPublishingPlanningScene()
 {
-  if (publish_planning_scene_)
+  std::unique_ptr<std::thread> copy;
   {
-    std::unique_ptr<std::thread> copy;
+    // The publishing thread checks publish_planning_scene_ under this lock before it waits. Clearing it without the
+    // lock lets the notify below land between that check and the wait, and the thread then never wakes up.
+    std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_);
     copy.swap(publish_planning_scene_);
+  }
+  if (copy)
+  {
     new_scene_update_condition_.notify_all();
     copy->join();
     monitorDiffs(false);
@@ -452,6 +465,7 @@ void PlanningSceneMonitor::startPublishingPlanningScene(SceneUpdateType update_t
     planning_scene_publisher_ = pnode_->create_publisher<moveit_msgs::msg::PlanningScene>(planning_scene_topic, 100);
     RCLCPP_INFO(logger_, "Publishing maintained planning scene on '%s'", planning_scene_topic.c_str());
     monitorDiffs(true);
+    std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_);
     publish_planning_scene_ = std::make_unique<std::thread>([this] { scenePublishingThread(); });
   }
   else
@@ -468,6 +482,8 @@ void PlanningSceneMonitor::scenePublishingThread()
   {
     moveit_msgs::msg::PlanningScene msg;
     {
+      // scene_ can be replaced concurrently (e.g. by monitorDiffs()), so read it under the scene lock
+      std::shared_lock<std::shared_mutex> slock(scene_update_mutex_);
       collision_detection::OccMapTree::ReadLock lock;
       if (octomap_monitor_)
         lock = octomap_monitor_->getOcTreePtr()->reading();
@@ -477,6 +493,7 @@ void PlanningSceneMonitor::scenePublishingThread()
     RCLCPP_DEBUG(logger_, "Published the full planning scene: '%s'", msg.name.c_str());
   }
 
+  bool keep_publishing = true;
   do
   {
     moveit_msgs::msg::PlanningScene msg;
@@ -487,6 +504,7 @@ void PlanningSceneMonitor::scenePublishingThread()
       std::unique_lock<std::shared_mutex> ulock(scene_update_mutex_);
       while (new_scene_update_ == UPDATE_NONE && publish_planning_scene_)
         new_scene_update_condition_.wait(ulock);
+      keep_publishing = static_cast<bool>(publish_planning_scene_);
       if (new_scene_update_ != UPDATE_NONE)
       {
         if ((publish_update_types_ & new_scene_update_) || new_scene_update_ == UPDATE_SCENE)
@@ -551,7 +569,7 @@ void PlanningSceneMonitor::scenePublishingThread()
         break;
       rate.sleep();
     }
-  } while (publish_planning_scene_);
+  } while (keep_publishing);
 }
 
 void PlanningSceneMonitor::getMonitoredTopics(std::vector<std::string>& topics) const

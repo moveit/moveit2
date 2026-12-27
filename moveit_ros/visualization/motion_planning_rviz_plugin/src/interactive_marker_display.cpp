@@ -33,6 +33,8 @@
 #include <utility>
 #include <vector>
 
+#include <rclcpp/node_options.hpp>
+
 #include <rviz_common/properties/bool_property.hpp>
 #include <rviz_common/validate_floats.hpp>
 #include <rviz_common/display_context.hpp>
@@ -188,11 +190,13 @@ void InteractiveMarkerDisplay::unsubscribe()
 // rviz_common 16.0.1 (Rolling) removed the deprecated (float, float) overload
 // in favor of (std::chrono::nanoseconds, std::chrono::nanoseconds); see
 // ros2/rviz#1533. Header declaration in interactive_marker_display.hpp is
-// guarded the same way; remove this branch when Kilted goes EOL.
+// guarded the same way. Needed for Humble (oldest) and Jazzy, which are LTS
+// distros on rviz_common < 16 that outlive non-LTS Kilted (ros2/rviz#1533 was
+// not backported to them). Remove this branch when Jazzy goes EOL (May 2029).
 // For Rolling, L-turtle, and newer
 #if RCLCPP_VERSION_GTE(30, 0, 0)
 void InteractiveMarkerDisplay::update(std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt)
-// For Kilted and older
+// For Jazzy and older
 #else
 void InteractiveMarkerDisplay::update(float wall_dt, float ros_dt)
 #endif

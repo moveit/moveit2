@@ -27,27 +27,12 @@ find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(rclpy REQUIRED)
-find_package(rviz2 REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(Eigen3 REQUIRED)
 
-# rviz switched to Qt6 in 15.1.14: https://github.com/ros2/rviz/pull/1635
-# (merged 2025-12-08, first released in the 15.1.14 tag on 2025-12-17 -- 15.1.0
-# through 15.1.13 are still Qt5)
-if(rviz2_VERSION VERSION_GREATER_EQUAL 15.1.14)
-  find_package(Qt6 REQUIRED COMPONENTS Widgets)
-  set(QT_VERSION_MAJOR 6)
-  # Hint for transitive deps that use find_package(QT NAMES Qt6 Qt5 ...) which
-  # may incorrectly resolve to Qt5 due to CMake's ascending path order
-  set(QT_DIR "${Qt6_DIR}")
-else()
-  find_package(Qt5 REQUIRED COMPONENTS Widgets)
-  set(QT_VERSION_MAJOR 5)
-endif()
-set(QT_LIBRARIES Qt${QT_VERSION_MAJOR}::Widgets)
-set(QT_VERSION_NAME Qt${QT_VERSION_MAJOR})
+# Find Qt version matching the one used by rviz
+moveit_find_qt_for_rviz(COMPONENTS Widgets)
 
-find_package(rviz_common REQUIRED)
 find_package(rviz_default_plugins REQUIRED)
 find_package(rviz_ogre_vendor REQUIRED)
 

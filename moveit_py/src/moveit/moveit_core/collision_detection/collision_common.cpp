@@ -254,6 +254,12 @@ void initCollisionResult(py::module& m)
           [](collision_detection::CollisionResult& self,
              const std::map<std::pair<std::string, std::string>, std::vector<collision_detection::Contact>>& contacts) {
             self.contacts = contacts;
+            self.contact_count = 0;
+            for (const auto& [pair, contact_vec] : self.contacts)
+            {
+              (void)pair;
+              self.contact_count += contact_vec.size();
+            }
           },
           R"(
           dict[tuple[str, str], list[Contact]]: A dict mapping pairs of body ids in contact to lists of contact details.

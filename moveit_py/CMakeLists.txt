@@ -84,6 +84,7 @@ configure_build_install_location(planning)
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   set(_pytest_tests
+      test/unit/test_planning_scene.py
       test/unit/test_robot_model.py
       test/unit/test_robot_state.py
       test/unit/test_collision_detection.py)

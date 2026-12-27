@@ -149,6 +149,7 @@ class TestCollisionResult(unittest.TestCase):
         c.depth = 0.01
 
         res.contacts = {('panda_link1', 'panda_link2'): [c]}
+        self.assertEqual(res.contact_count, 1)
         self.assertEqual(len(res.contacts), 1)
         self.assertIn(('panda_link1', 'panda_link2'), res.contacts)
         retrieved_contacts = res.contacts[('panda_link1', 'panda_link2')]
@@ -192,8 +193,30 @@ class TestCollisionResult(unittest.TestCase):
 
     def test_planning_scene_check_collision(self):
         """Test running check_collision and reading contacts and cost_sources."""
+        from geometry_msgs.msg import Pose
+        from moveit_msgs.msg import CollisionObject
+        from shape_msgs.msg import SolidPrimitive
+
         robot_model = get_robot_model()
         scene = PlanningScene(robot_model)
+
+        box = SolidPrimitive()
+        box.type = SolidPrimitive.BOX
+        box.dimensions = [1.0, 1.0, 1.0]
+
+        pose = Pose()
+        pose.position.x = 0.0
+        pose.position.y = 0.0
+        pose.position.z = 0.0
+        pose.orientation.w = 1.0
+
+        co = CollisionObject()
+        co.header.frame_id = scene.planning_frame
+        co.id = 'test_obstacle'
+        co.primitives.append(box)
+        co.primitive_poses.append(pose)
+        co.operation = CollisionObject.ADD
+        scene.apply_collision_object(co)
 
         req = CollisionRequest()
         req.contacts = True
@@ -204,8 +227,16 @@ class TestCollisionResult(unittest.TestCase):
         res = CollisionResult()
         scene.check_collision(req, res)
 
+        self.assertTrue(res.collision)
+        self.assertGreater(res.contact_count, 0)
         self.assertIsInstance(res.contacts, dict)
+        self.assertGreater(len(res.contacts), 0)
+        first_contacts = next(iter(res.contacts.values()))
+        self.assertGreater(len(first_contacts), 0)
+        self.assertIsInstance(first_contacts[0], Contact)
         self.assertIsInstance(res.cost_sources, list)
+        if res.cost_sources:
+            self.assertIsInstance(res.cost_sources[0], CostSource)
 
 
 if __name__ == '__main__':
