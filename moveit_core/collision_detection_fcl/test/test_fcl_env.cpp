@@ -195,6 +195,40 @@ TEST_F(CollisionDetectionEnvTest, RobotWorldCollision_2)
   res.clear();
 }
 
+/** \brief Moving an object in the world of a copied environment must not move it in the original, and vice versa. */
+TEST_F(CollisionDetectionEnvTest, MoveObjectInCopiedEnv)
+{
+  const auto in_collision = [this](const collision_detection::CollisionEnv& env) {
+    collision_detection::CollisionRequest req;
+    collision_detection::CollisionResult res;
+    env.checkRobotCollision(req, res, *robot_state_, *acm_);
+    return res.collision;
+  };
+
+  const Eigen::Isometry3d colliding_pose{ Eigen::Translation3d(0.0, 0.0, 0.3) };
+  const Eigen::Isometry3d free_pose{ Eigen::Translation3d(5.0, 0.0, 0.3) };
+  c_env_->getWorld()->addToObject("box", colliding_pose, std::make_shared<shapes::Box>(0.1, 0.1, 0.1),
+                                  Eigen::Isometry3d::Identity());
+  ASSERT_TRUE(in_collision(*c_env_));
+
+  // This is how PlanningScene::diff() creates the environment of the child scene
+  const auto copied_world = std::make_shared<collision_detection::World>(*c_env_->getWorld());
+  const collision_detection::CollisionEnvFCL copied_env(
+      static_cast<const collision_detection::CollisionEnvFCL&>(*c_env_), copied_world);
+  ASSERT_TRUE(in_collision(copied_env));
+
+  // Move the object in the copy only
+  ASSERT_TRUE(copied_world->setObjectPose("box", free_pose));
+  EXPECT_FALSE(in_collision(copied_env));
+  EXPECT_TRUE(in_collision(*c_env_));
+
+  // Move the object in the original only
+  ASSERT_TRUE(copied_world->setObjectPose("box", colliding_pose));
+  ASSERT_TRUE(c_env_->getWorld()->setObjectPose("box", free_pose));
+  EXPECT_FALSE(in_collision(*c_env_));
+  EXPECT_TRUE(in_collision(copied_env));
+}
+
 /** \brief Tests the padding through expanding the link geometry in such a way that a collision occurs. */
 TEST_F(CollisionDetectionEnvTest, PaddingTest)
 {
