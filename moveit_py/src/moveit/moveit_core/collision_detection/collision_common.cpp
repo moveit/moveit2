@@ -161,12 +161,15 @@ void initContact(py::module& m)
            [](const collision_detection::Contact& c) {
              return "<Contact '" + c.body_name_1 + "' - '" + c.body_name_2 + "' depth=" + std::to_string(c.depth) + ">";
            })
-      .def("__eq__", [](const collision_detection::Contact& a, const collision_detection::Contact& b) {
-        return a.body_name_1 == b.body_name_1 && a.body_name_2 == b.body_name_2 && a.body_type_1 == b.body_type_1 &&
-               a.body_type_2 == b.body_type_2 && a.depth == b.depth && a.pos == b.pos && a.normal == b.normal &&
-               a.percent_interpolation == b.percent_interpolation && a.nearest_points[0] == b.nearest_points[0] &&
-               a.nearest_points[1] == b.nearest_points[1];
-      });
+      .def(
+          "__eq__",
+          [](const collision_detection::Contact& a, const collision_detection::Contact& b) {
+            return a.body_name_1 == b.body_name_1 && a.body_name_2 == b.body_name_2 && a.body_type_1 == b.body_type_1 &&
+                   a.body_type_2 == b.body_type_2 && a.depth == b.depth && a.pos == b.pos && a.normal == b.normal &&
+                   a.percent_interpolation == b.percent_interpolation && a.nearest_points[0] == b.nearest_points[0] &&
+                   a.nearest_points[1] == b.nearest_points[1];
+          },
+          py::is_operator());
 }
 
 void initCostSource(py::module& m)
@@ -193,15 +196,12 @@ void initCostSource(py::module& m)
           float: Volume of the AABB around this cost source.
           )")
       .def(py::self < py::self)
-      .def("__eq__",
-           [](const collision_detection::CostSource& a, const collision_detection::CostSource& b) {
-             return a.aabb_min == b.aabb_min && a.aabb_max == b.aabb_max && a.cost == b.cost;
-           })
-      .def("__hash__",
-           [](const collision_detection::CostSource& cs) {
-             return py::hash(py::make_tuple(cs.aabb_min[0], cs.aabb_min[1], cs.aabb_min[2], cs.aabb_max[0],
-                                            cs.aabb_max[1], cs.aabb_max[2], cs.cost));
-           })
+      .def(
+          "__eq__",
+          [](const collision_detection::CostSource& a, const collision_detection::CostSource& b) {
+            return a.aabb_min == b.aabb_min && a.aabb_max == b.aabb_max && a.cost == b.cost;
+          },
+          py::is_operator())
       .def("__repr__", [](const collision_detection::CostSource& cs) {
         return "<CostSource cost=" + std::to_string(cs.cost) + " volume=" + std::to_string(cs.getVolume()) + ">";
       });

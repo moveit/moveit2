@@ -91,6 +91,10 @@ class TestContact(unittest.TestCase):
 
         self.assertEqual(c1, c2)
         self.assertNotEqual(c1, c3)
+        self.assertNotEqual(c1, None)
+        self.assertNotEqual(c1, 'not_a_contact')
+        with self.assertRaises(TypeError):
+            hash(c1)
 
 
 class TestCostSource(unittest.TestCase):
@@ -109,12 +113,17 @@ class TestCostSource(unittest.TestCase):
         self.assertAlmostEqual(cs.volume, 6.0)
         self.assertIn('0.75', repr(cs))
 
-    def test_cost_source_ordering_and_hash(self):
-        """Test CostSource ordering, hashing, and set insertion."""
+    def test_cost_source_ordering_and_equality(self):
+        """Test CostSource ordering, mixed-type equality, and unhashability."""
         cs1 = CostSource()
         cs1.aabb_min = [0.0, 0.0, 0.0]
         cs1.aabb_max = [1.0, 1.0, 1.0]
         cs1.cost = 1.0
+
+        cs1_copy = CostSource()
+        cs1_copy.aabb_min = [0.0, 0.0, 0.0]
+        cs1_copy.aabb_max = [1.0, 1.0, 1.0]
+        cs1_copy.cost = 1.0
 
         cs2 = CostSource()
         cs2.aabb_min = [0.0, 0.0, 0.0]
@@ -122,10 +131,12 @@ class TestCostSource(unittest.TestCase):
         cs2.cost = 0.5
 
         self.assertTrue(cs2 < cs1)
-
-        s = {cs1, cs2}
-        self.assertIn(cs1, s)
-        self.assertIn(cs2, s)
+        self.assertEqual(cs1, cs1_copy)
+        self.assertNotEqual(cs1, cs2)
+        self.assertNotEqual(cs1, None)
+        self.assertNotEqual(cs1, 'not_a_cost_source')
+        with self.assertRaises(TypeError):
+            hash(cs1)
 
 
 class TestCollisionResult(unittest.TestCase):
