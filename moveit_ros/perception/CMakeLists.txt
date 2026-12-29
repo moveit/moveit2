@@ -19,8 +19,10 @@ if(WITH_OPENGL)
   if(APPLE)
     find_package(FreeGLUT REQUIRED)
     set(SYSTEM_GL_LIBRARIES GLEW::GLEW FreeGLUT::freeglut)
+    set(SYSTEM_GL_DEPENDS GLEW FreeGLUT)
   else()
     find_package(GLUT REQUIRED)
+    set(SYSTEM_GL_DEPENDS GLEW GLUT)
     if(WIN32)
       set(SYSTEM_GL_LIBRARIES GLEW::glew GLUT::GLUT)
     else()
@@ -122,7 +124,7 @@ install(
   DESTINATION include/moveit_ros_perception)
 
 ament_export_targets(moveit_ros_perceptionTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS} ${SYSTEM_GL_DEPENDS})
 
 pluginlib_export_plugin_description_file(
   moveit_ros_occupancy_map_monitor

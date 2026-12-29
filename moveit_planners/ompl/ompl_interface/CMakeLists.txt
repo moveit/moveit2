@@ -66,7 +66,7 @@ target_link_libraries(
 
 install(TARGETS moveit_generate_state_database
         RUNTIME DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY include/ DESTINATION include/moveit_planners)
+install(DIRECTORY include/ DESTINATION include/moveit_planners_ompl)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

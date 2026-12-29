@@ -39,6 +39,6 @@ install(
 install(DIRECTORY include/ DESTINATION include/chomp_motion_planner)
 
 ament_export_targets(chomp_motion_plannerTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_EXPORT_DEPENDS})
+ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 ament_package()

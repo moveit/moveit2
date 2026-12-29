@@ -39,7 +39,15 @@ install(
   INCLUDES
   DESTINATION include/moveit_planners_ompl)
 ament_export_targets(moveit_planners_omplTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(moveit_core ompl)
+ament_export_dependencies(
+  moveit_core
+  moveit_msgs
+  moveit_ros_planning
+  ompl
+  pluginlib
+  rclcpp
+  tf2_eigen
+  tf2_ros)
 
 pluginlib_export_plugin_description_file(moveit_core
                                          ompl_interface_plugin_description.xml)

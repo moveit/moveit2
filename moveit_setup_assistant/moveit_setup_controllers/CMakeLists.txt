@@ -66,6 +66,8 @@ install(DIRECTORY include/ DESTINATION include/moveit_setup_controllers)
 install(DIRECTORY launch DESTINATION share/moveit_setup_controllers)
 
 ament_export_targets(moveit_setup_controllersTargets HAS_LIBRARY_TARGET)
+ament_export_dependencies(ament_index_cpp moveit_setup_framework pluginlib
+                          rclcpp)
 pluginlib_export_plugin_description_file(moveit_setup_framework
                                          moveit_setup_framework_plugins.xml)
 

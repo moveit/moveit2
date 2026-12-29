@@ -58,6 +58,14 @@ install(FILES moveit_setup_framework_plugins.xml
 install(DIRECTORY include/ DESTINATION include/moveit_setup_core_plugins)
 
 ament_export_targets(moveit_setup_core_pluginsTargets HAS_LIBRARY_TARGET)
+ament_export_dependencies(
+  ament_index_cpp
+  moveit_ros_visualization
+  moveit_setup_framework
+  pluginlib
+  rclcpp
+  srdfdom
+  urdf)
 pluginlib_export_plugin_description_file(moveit_setup_framework
                                          moveit_setup_framework_plugins.xml)
 
