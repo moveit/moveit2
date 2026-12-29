@@ -549,6 +549,8 @@ planning_scene_monitor::PlanningSceneMonitorPtr PlanningSceneDisplay::createPlan
 void PlanningSceneDisplay::clearRobotModel()
 {
   planning_scene_render_.reset();
+  if (planning_scene_monitor_)
+    planning_scene_monitor_->clearUpdateCallbacks();
   // Ensure old PSM is destroyed before we attempt to create a new one
   planning_scene_monitor_.reset();
 }
