@@ -348,10 +348,6 @@ void ServoNode::servoLoop()
     RCLCPP_INFO(node_->get_logger(), "Waiting for planning scene monitor to receive robot state update.");
     rclcpp::sleep_for(std::chrono::seconds(1));
   }
-  {
-    RCLCPP_INFO(node_->get_logger(), "Waiting to receive robot state update.");
-    rclcpp::sleep_for(std::chrono::seconds(1));
-  }
   KinematicState current_state = servo_->getCurrentRobotState(true /* block for current robot state */);
   last_commanded_state_ = current_state;
   // Ensure the filter is up to date
