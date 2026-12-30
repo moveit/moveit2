@@ -2,6 +2,16 @@
 Changelog for package pilz_industrial_motion_planner_testutils
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.15.3 (2026-11-18)
+-------------------
+* Fix broken image link in pilz testutils README (`#3791 <https://github.com/moveit/moveit2/issues/3791>`_)
+* Contributors: Ismet Vahidzade
+
+2.15.2 (2026-09-16)
+-------------------
+* Fix clang-tidy issues
+* Contributors: Robert Haschke
+
 2.15.1 (2026-08-29)
 -------------------
 * Fix CI on Ubuntu 26.04 (`#3818 <https://github.com/moveit/moveit2/issues/3818>`_)

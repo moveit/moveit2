@@ -103,7 +103,7 @@ c --------x--- v   |
 //
 // TODO(#3786): remove the v0.6.x branch once every supported distro consumes
 // an osqp_vendor >= 1.0.0. Concrete trigger: Humble EOL (2027-05) or when
-// Jazzy/Kilted release an osqp_vendor 1.0 of their own. See #3751 for the
+// Jazzy releases an osqp_vendor 1.0 of its own. See #3751 for the
 // distro-compat-guard policy.
 #ifndef MOVEIT_OSQP_V1
 #if __has_include(<osqp_api_types.h>)

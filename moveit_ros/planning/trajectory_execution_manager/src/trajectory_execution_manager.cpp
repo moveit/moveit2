@@ -85,11 +85,20 @@ TrajectoryExecutionManager::TrajectoryExecutionManager(const rclcpp::Node::Share
 
 TrajectoryExecutionManager::~TrajectoryExecutionManager()
 {
+  // Stop receiving execution events first: receiveEvent() runs on the outer node's executor and calls stopExecution()
+  event_topic_subscriber_.reset();
   stopExecution(true);
   if (private_executor_)
     private_executor_->cancel();
   if (private_executor_thread_.joinable())
     private_executor_thread_.join();
+
+  // Release the controller manager and its node in this order
+  // to prevent segfaults on shutdown.
+  callback_handler_.reset();
+  private_executor_.reset();
+  controller_manager_.reset();
+  controller_mgr_node_.reset();
 }
 
 void TrajectoryExecutionManager::initialize()
@@ -181,6 +190,10 @@ void TrajectoryExecutionManager::initialize()
 
         // start executor on a different thread now
         private_executor_thread_ = std::thread([this]() { private_executor_->spin(); });
+        // The destructor's private_executor_->cancel() has no effect if spin() hasn't started yet, and spin() would
+        // then never return, so wait for it to start
+        while (!private_executor_->is_spinning() && rclcpp::ok())
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
       }
       catch (pluginlib::PluginlibException& ex)
       {
@@ -205,15 +218,20 @@ void TrajectoryExecutionManager::initialize()
       EXECUTION_EVENT_TOPIC, rclcpp::ServicesQoS(),
       [this](const std_msgs::msg::String::ConstSharedPtr& event) { return receiveEvent(event); }, options);
 
-  controller_mgr_node_->get_parameter("trajectory_execution.execution_duration_monitoring",
-                                      execution_duration_monitoring_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_execution_duration_scaling",
-                                      allowed_execution_duration_scaling_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_goal_duration_margin",
-                                      allowed_goal_duration_margin_);
-  controller_mgr_node_->get_parameter("trajectory_execution.allowed_start_tolerance", allowed_start_tolerance_);
-  controller_mgr_node_->get_parameter("trajectory_execution.control_multi_dof_joint_variables",
-                                      control_multi_dof_joint_variables_);
+  // controller_mgr_node_ is null if no controller manager plugin was selected. It exists if the selected plugin failed
+  // to load.
+  if (controller_mgr_node_)
+  {
+    controller_mgr_node_->get_parameter("trajectory_execution.execution_duration_monitoring",
+                                        execution_duration_monitoring_);
+    controller_mgr_node_->get_parameter("trajectory_execution.allowed_execution_duration_scaling",
+                                        allowed_execution_duration_scaling_);
+    controller_mgr_node_->get_parameter("trajectory_execution.allowed_goal_duration_margin",
+                                        allowed_goal_duration_margin_);
+    controller_mgr_node_->get_parameter("trajectory_execution.allowed_start_tolerance", allowed_start_tolerance_);
+    controller_mgr_node_->get_parameter("trajectory_execution.control_multi_dof_joint_variables",
+                                        control_multi_dof_joint_variables_);
+  }
 
   initializeAllowedStartToleranceJoints();
 
@@ -267,7 +285,8 @@ void TrajectoryExecutionManager::initialize()
     }
     return result;
   };
-  callback_handler_ = controller_mgr_node_->add_on_set_parameters_callback(controller_mgr_parameter_set_callback);
+  if (controller_mgr_node_)
+    callback_handler_ = controller_mgr_node_->add_on_set_parameters_callback(controller_mgr_parameter_set_callback);
 }
 
 void TrajectoryExecutionManager::enableExecutionDurationMonitoring(bool flag)
@@ -545,7 +564,9 @@ void TrajectoryExecutionManager::updateControllerState(ControllerInformation& ci
     }
   }
   else if (verbose_)
+  {
     RCLCPP_INFO(logger_, "Information for controller '%s' is assumed to be up to date.", ci.name_.c_str());
+  }
 }
 
 void TrajectoryExecutionManager::updateControllersState(const rclcpp::Duration& age)
@@ -1234,10 +1255,14 @@ void TrajectoryExecutionManager::stopExecution(bool auto_clear)
       }
 
       if (auto_clear)
+      {
         clear();
+      }
     }
     else
+    {
       execution_state_mutex_.unlock();
+    }
   }
   else if (execution_thread_)  // just in case we have some thread waiting to be joined from some point in the past, we
                                // join it now
@@ -1307,7 +1332,9 @@ void TrajectoryExecutionManager::clear()
     trajectories_.clear();
   }
   else
+  {
     RCLCPP_FATAL(logger_, "Expecting execution_complete_ to be true!");
+  }
 }
 
 void TrajectoryExecutionManager::executeThread(const ExecutionCompleteCallback& callback,
@@ -1557,7 +1584,9 @@ bool TrajectoryExecutionManager::executePart(std::size_t part_index)
         }
       }
       else
+      {
         handle->waitForExecution();
+      }
 
       // if something made the trajectory stop, we stop this thread too
       if (execution_complete_)
@@ -1769,7 +1798,9 @@ bool TrajectoryExecutionManager::ensureActiveControllers(const std::vector<std::
         }
       }
       else
+      {
         RCLCPP_DEBUG_STREAM(logger_, "Controller " << controller << " is already active");
+      }
     }
     std::set<std::string> diff;
     std::set_difference(joints_to_be_deactivated.begin(), joints_to_be_deactivated.end(),
@@ -1823,10 +1854,14 @@ bool TrajectoryExecutionManager::ensureActiveControllers(const std::vector<std::
         return controller_manager_->switchControllers(controllers_to_activate, controllers_to_deactivate);
       }
       else
+      {
         return false;
+      }
     }
     else
+    {
       return true;
+    }
   }
   else
   {

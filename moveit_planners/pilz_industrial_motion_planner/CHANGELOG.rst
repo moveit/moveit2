@@ -2,6 +2,17 @@
 Changelog for package pilz_industrial_motion_planner
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.15.3 (2026-11-18)
+-------------------
+* Small code-readability improvements (`#3765 <https://github.com/moveit/moveit2/issues/3765>`_)
+* Contributors: Gaël Écorchard
+
+2.15.2 (2026-09-16)
+-------------------
+* Cleanup boost dependencies
+* Fix clang-tidy issues
+* Contributors: Robert Haschke
+
 2.15.1 (2026-08-29)
 -------------------
 * Fix CI on Ubuntu 26.04 (`#3818 <https://github.com/moveit/moveit2/issues/3818>`_)
