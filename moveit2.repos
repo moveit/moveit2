@@ -1,9 +1,7 @@
 repositories:
-  # Keep moveit_* repos here because they are released with moveit
-  moveit_msgs:
-    type: git
-    url: https://github.com/moveit/moveit_msgs.git
-    version: ros2
+  # Keep moveit_resources here for test configs; do not overlay moveit_msgs on
+  # jazzy so CI builds against the released ros-jazzy-moveit-msgs binary
+  # (https://github.com/moveit/moveit2/issues/4115).
   moveit_resources:
     type: git
     url: https://github.com/moveit/moveit_resources.git
