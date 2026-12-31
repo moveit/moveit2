@@ -62,6 +62,29 @@ def generate_moveit_rviz_launch(moveit_config):
         moveit_config.joint_limits,
     ]
 
+    ld.add_action(
+        DeclareLaunchArgument(
+            "warehouse_plugin",
+            default_value="warehouse_ros_sqlite::DatabaseConnection",
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            "moveit_warehouse_database_path",
+            default_value=str(
+                moveit_config.package_path / "default_warehouse_sqlite.db"
+            ),
+        )
+    )
+    rviz_parameters.append(
+        {
+            "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
+            "warehouse_host": ParameterValue(
+                LaunchConfiguration("moveit_warehouse_database_path"), value_type=str
+            ),
+        }
+    )
+
     add_debuggable_node(
         ld,
         package="rviz2",
@@ -154,46 +177,41 @@ def generate_warehouse_db_launch(moveit_config):
         DeclareLaunchArgument(
             "moveit_warehouse_database_path",
             default_value=str(
-                moveit_config.package_path / "default_warehouse_mongo_db"
+                moveit_config.package_path / "default_warehouse_sqlite.db"
             ),
         )
     )
     ld.add_action(DeclareBooleanLaunchArg("reset", default_value=False))
 
-    # The default DB port for moveit (not default MongoDB port to avoid potential conflicts)
-    ld.add_action(DeclareLaunchArgument("moveit_warehouse_port", default_value="33829"))
-
-    # The default DB host for moveit
+    # warehouse_ros_sqlite is an embedded plugin loaded by each client node
+    # (move_group, RViz, the reset node); unlike warehouse_ros_mongo it needs
+    # no external database server process. Every client must be told which
+    # plugin and file to use:
+    #   warehouse_plugin = "warehouse_ros_sqlite::DatabaseConnection"
+    #   warehouse_host   = <moveit_warehouse_database_path>
+    # move_group.launch.py, moveit_rviz.launch.py and warehouse_db.launch.py all
+    # declare the same moveit_warehouse_database_path argument, so a single
+    # override on the command line reaches all three clients.
     ld.add_action(
-        DeclareLaunchArgument("moveit_warehouse_host", default_value="localhost")
+        DeclareLaunchArgument(
+            "warehouse_plugin",
+            default_value="warehouse_ros_sqlite::DatabaseConnection",
+        )
     )
-
-    # Load warehouse parameters
-    db_parameters = [
-        {
-            "overwrite": False,
-            "database_path": LaunchConfiguration("moveit_warehouse_database_path"),
-            "warehouse_port": LaunchConfiguration("moveit_warehouse_port"),
-            "warehouse_host": LaunchConfiguration("moveit_warehouse_host"),
-            "warehouse_exec": "mongod",
-            "warehouse_plugin": "warehouse_ros_mongo::MongoDatabaseConnection",
-        },
-    ]
-    # Run the DB server
-    db_node = Node(
-        package="warehouse_ros_mongo",
-        executable="mongo_wrapper_ros.py",
-        # TODO(dlu): Figure out if this needs to be run in a specific directory
-        # (ROS 1 version set cwd="ROS_HOME")
-        parameters=db_parameters,
-    )
-    ld.add_action(db_node)
 
     # If we want to reset the database, run this node
     reset_node = Node(
         package="moveit_ros_warehouse",
         executable="moveit_init_demo_warehouse",
         output="screen",
+        parameters=[
+            {
+                "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
+                "warehouse_host": ParameterValue(
+                    LaunchConfiguration("moveit_warehouse_database_path"), value_type=str
+                ),
+            }
+        ],
         condition=IfCondition(LaunchConfiguration("reset")),
     )
     ld.add_action(reset_node)
@@ -249,6 +267,29 @@ def generate_move_group_launch(moveit_config):
         "publish_transforms_updates": should_publish,
         "monitor_dynamics": False,
     }
+
+    ld.add_action(
+        DeclareLaunchArgument(
+            "warehouse_plugin",
+            default_value="warehouse_ros_sqlite::DatabaseConnection",
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            "moveit_warehouse_database_path",
+            default_value=str(
+                moveit_config.package_path / "default_warehouse_sqlite.db"
+            ),
+        )
+    )
+    move_group_configuration.update(
+        {
+            "warehouse_plugin": LaunchConfiguration("warehouse_plugin"),
+            "warehouse_host": ParameterValue(
+                LaunchConfiguration("moveit_warehouse_database_path"), value_type=str
+            ),
+        }
+    )
 
     move_group_params = [
         moveit_config.to_dict(),
@@ -341,7 +382,7 @@ def generate_demo_launch(moveit_config, launch_package_path=None):
         )
     )
 
-    # If database loading was enabled, start mongodb as well
+    # If database loading was enabled, wire the SQLite warehouse DB
     ld.add_action(
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
