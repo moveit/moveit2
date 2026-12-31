@@ -38,3 +38,11 @@ install(
   FILES
     ${CMAKE_CURRENT_BINARY_DIR}/moveit_planning_scene_rviz_plugin_core_export.h
   DESTINATION include/moveit_ros_visualization)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_planning_scene_display_updates
+                  test/test_planning_scene_display_updates.cpp)
+  target_link_libraries(test_planning_scene_display_updates
+                        moveit_planning_scene_rviz_plugin_core)
+endif()
