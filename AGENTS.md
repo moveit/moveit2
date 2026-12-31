@@ -95,3 +95,16 @@ Put tests in the sub-library's `test/` (or `tests/`) directory, and register the
 - **Tag AI-written GitHub text.** When you publish text to GitHub for the user (PR descriptions, issue bodies, PR and issue comments, review summaries, and inline review comments), make `[written by AI]` the first line of the body, followed by a blank line. This lets maintainers tell human-written text from generated text. Do not add the tag to commit messages, code, or code comments.
 - Run `pre-commit run --all-files` before committing.
 - Before any destructive git command (`reset`, `checkout -- <file>`, `clean`, force push), confirm the exact files and revisions with the user.
+
+## Reviewing contributor PRs as a maintainer
+
+When you review or act on a contributor's PR for a maintainer, follow the maintainer edit policy in `CONTRIBUTING.md` ("Maintainer edits on your pull request").
+
+- **Non-functional commits are allowed.** You may push unit tests and documentation to the contributor's branch, if the PR allows maintainer edits. Keep them in their own commits, separate from the contributor's functional commits.
+- **Do not push functional changes.** That means implementation, API, or behavior changes. Do not push them to a contributor's branch, even if the fix looks obvious.
+- **Request functional changes in this order:**
+  1. an inline suggestion, when the change is small and sits next to a line in the diff;
+  2. a git patch in a review comment, when a suggestion can't express the change, such as an edit far from the diff;
+  3. a comment describing the approach, when neither 1 nor 2 can capture it.
+- If the PR does not allow maintainer edits, skip pushing tests and docs. Use suggestions, patches, or comments.
+- Tag review text you publish with `[written by AI]`, as described under "Tag AI-written GitHub text" above.
