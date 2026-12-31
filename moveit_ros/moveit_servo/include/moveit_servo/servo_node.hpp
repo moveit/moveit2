@@ -41,6 +41,7 @@
 
 #pragma once
 
+#include <builtin_interfaces/msg/time.hpp>
 #include <control_msgs/msg/joint_jog.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
@@ -98,6 +99,13 @@ private:
   void jointJogCallback(const control_msgs::msg::JointJog::ConstSharedPtr& msg);
   void twistCallback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr& msg);
   void poseCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr& msg);
+
+  /**
+   * \brief Clamp a command header stamp that lies more than
+   * incoming_command_future_tolerance ahead of the node's clock back to the receipt time,
+   * so a future-stamped command still expires incoming_command_timeout after input stops.
+   */
+  void clampFutureCommandStamp(builtin_interfaces::msg::Time& stamp);
 
   std::optional<KinematicState> processJointJogCommand(const moveit::core::RobotStatePtr& robot_state);
   std::optional<KinematicState> processTwistCommand(const moveit::core::RobotStatePtr& robot_state);

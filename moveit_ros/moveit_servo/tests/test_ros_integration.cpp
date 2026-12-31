@@ -43,6 +43,7 @@
 #include <control_msgs/msg/joint_jog.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
+#include <rclcpp/duration.hpp>
 
 /**
  * Order of joints in joint state message
@@ -205,6 +206,52 @@ TEST_F(ServoRosFixture, testPose)
   moveit_servo::StatusCode status = status_;
   RCLCPP_INFO_STREAM(servo_test_node_->get_logger(), "Status after pose: " << static_cast<size_t>(status));
   ASSERT_EQ(status_, moveit_servo::StatusCode::NO_WARNING);
+}
+
+TEST_F(ServoRosFixture, testFutureStampedTwistExpires)
+{
+  // Regression test for https://github.com/moveit/moveit2/issues/4033: a command stamped in the
+  // future must still expire incoming_command_timeout after the publisher stops, instead of
+  // keeping Servo moving until the stamp passes.
+  waitForJointStates();
+
+  auto twist_publisher = servo_test_node_->create_publisher<geometry_msgs::msg::TwistStamped>(
+      "/servo_node/delta_twist_cmds", rclcpp::SystemDefaultsQoS());
+
+  auto request = std::make_shared<moveit_msgs::srv::ServoCommandType::Request>();
+  request->command_type = moveit_msgs::srv::ServoCommandType::Request::TWIST;
+  auto response = switch_input_client_->async_send_request(request);
+  ASSERT_EQ(response.get()->success, true);
+
+  ASSERT_NE(state_count_, 0);
+
+  geometry_msgs::msg::TwistStamped twist_cmd;
+  twist_cmd.header.frame_id = "panda_link0";  // Planning frame
+  twist_cmd.twist.linear.x = 0.1;
+  twist_cmd.twist.angular.z = 0.0;
+
+  // Stream commands stamped 5 s in the future, as a cross-machine teleoperation setup with
+  // skewed clocks would.
+  size_t count = 0;
+  while (rclcpp::ok() && count < NUM_COMMANDS)
+  {
+    twist_cmd.header.stamp = servo_test_node_->now() + rclcpp::Duration::from_seconds(5.0);
+    twist_publisher->publish(twist_cmd);
+    count++;
+    rclcpp::sleep_for(std::chrono::milliseconds(100));
+  }
+
+  // The future-stamped commands are clamped to receipt time, so Servo drives while input is live.
+  ASSERT_GT(traj_count_, 0);
+
+  // Stop publishing and wait well past incoming_command_timeout (0.5 s in the test config)
+  // for the last command to expire and the halt to complete.
+  rclcpp::sleep_for(std::chrono::milliseconds(1000));
+  const int traj_count_after_timeout = traj_count_;
+
+  // No further motion must be commanded once the last command has expired.
+  rclcpp::sleep_for(std::chrono::milliseconds(1000));
+  ASSERT_EQ(traj_count_, traj_count_after_timeout);
 }
 
 }  // namespace
