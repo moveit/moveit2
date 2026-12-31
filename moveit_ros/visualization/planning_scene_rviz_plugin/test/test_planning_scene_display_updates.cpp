@@ -45,9 +45,9 @@
 #include <gtest/gtest.h>
 #include <rclcpp/rclcpp.hpp>
 
-#include <moveit/planning_scene_monitor/planning_scene_monitor.hpp>
-#include <moveit/planning_scene_rviz_plugin/planning_scene_display.hpp>
-#include <moveit/robot_model_loader/robot_model_loader.hpp>
+#include <moveit/planning_scene_monitor/planning_scene_monitor.h>
+#include <moveit/planning_scene_rviz_plugin/planning_scene_display.h>
+#include <moveit/robot_model_loader/robot_model_loader.h>
 
 namespace
 {
@@ -91,7 +91,7 @@ protected:
   planning_scene_monitor::PlanningSceneMonitorPtr createPlanningSceneMonitor() override
   {
     robot_model_loader::RobotModelLoader::Options opt(URDF, SRDF);
-    opt.load_kinematics_solvers = false;
+    opt.load_kinematics_solvers_ = false;
     return std::make_shared<planning_scene_monitor::PlanningSceneMonitor>(
         test_node_, std::make_shared<robot_model_loader::RobotModelLoader>(test_node_, opt), "test_monitor");
   }
