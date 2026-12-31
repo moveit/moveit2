@@ -35,3 +35,11 @@ if(CATKIN_ENABLE_TESTING)
 #                   test/test_execution_manager.cpp)
 # target_link_libraries(test_execution_manager ${MOVEIT_LIB_NAME} ${catkin_LIBRARIES} ${Boost_LIBRARIES})
 endif()
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_trajectory_execution_manager_lifecycle
+                  test/test_trajectory_execution_manager_lifecycle.cpp)
+  target_link_libraries(test_trajectory_execution_manager_lifecycle
+                        moveit_trajectory_execution_manager)
+endif()
