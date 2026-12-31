@@ -1063,7 +1063,7 @@ bool TrajectoryExecutionManager::validate(const TrajectoryExecutionContext& cont
         rotation.fromRotationMatrix(cur_transform.linear().transpose() * start_transform.linear());
         const double joint_start_tolerance = getAllowedStartToleranceJoint(joint_names[i]);
         if (joint_start_tolerance != 0 &&
-            ((offset.array() > joint_start_tolerance).any() || rotation.angle() > joint_start_tolerance))
+            ((offset.array().abs() > joint_start_tolerance).any() || rotation.angle() > joint_start_tolerance))
         {
           RCLCPP_ERROR_STREAM(logger_, "\nInvalid Trajectory: start point deviates from current robot state more than "
                                            << joint_start_tolerance << "\nmulti-dof joint '" << joint_names[i]
