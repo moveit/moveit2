@@ -6,6 +6,7 @@ import launch_ros
 import launch_testing
 from ament_index_python.packages import get_package_share_directory
 from moveit_configs_utils import MoveItConfigsBuilder
+from moveit_configs_utils.launch_utils import multi_threaded_component_container
 from launch_param_builder import ParameterBuilder
 
 
@@ -73,8 +74,7 @@ def generate_test_description():
     test_container = launch_ros.actions.ComposableNodeContainer(
         name="servo_integration_tests_container",
         namespace="/",
-        package="rclcpp_components",
-        executable="component_container_mt",
+        **multi_threaded_component_container(),
         composable_node_descriptions=[
             launch_ros.descriptions.ComposableNode(
                 package="robot_state_publisher",

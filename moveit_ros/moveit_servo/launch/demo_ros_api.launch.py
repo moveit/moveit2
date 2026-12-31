@@ -7,6 +7,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_param_builder import ParameterBuilder
 from moveit_configs_utils import MoveItConfigsBuilder
 from moveit_configs_utils.launches import generate_spawn_controllers_launch
+from moveit_configs_utils.launch_utils import multi_threaded_component_container
 
 
 def generate_launch_description():
@@ -70,8 +71,7 @@ def generate_launch_description():
     container = launch_ros.actions.ComposableNodeContainer(
         name="moveit_servo_demo_container",
         namespace="/",
-        package="rclcpp_components",
-        executable="component_container_mt",
+        **multi_threaded_component_container(),
         composable_node_descriptions=[
             # Example of launching Servo as a node component
             # Launching as a node component makes ROS 2 intraprocess communication more efficient.

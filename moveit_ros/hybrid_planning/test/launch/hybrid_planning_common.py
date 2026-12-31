@@ -6,6 +6,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch_ros.descriptions import ComposableNode
 from launch_ros.actions import ComposableNodeContainer
 from moveit_configs_utils import MoveItConfigsBuilder
+from moveit_configs_utils.launch_utils import multi_threaded_component_container
 
 
 def load_yaml(package_name, file_path):
@@ -50,8 +51,7 @@ def generate_common_hybrid_launch_description():
     container = ComposableNodeContainer(
         name="hybrid_planning_container",
         namespace="/",
-        package="rclcpp_components",
-        executable="component_container_mt",
+        **multi_threaded_component_container(),
         composable_node_descriptions=[
             ComposableNode(
                 package="moveit_hybrid_planning",
