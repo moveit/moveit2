@@ -50,7 +50,7 @@ public:
   using Generation = std::uint64_t;
   using Job = std::function<void(Generation)>;
   using CancelJob = std::function<void()>;
-  using ExceptionHandler = std::function<void(Generation, std::exception_ptr)>;
+  using ExceptionHandler = std::function<void(Generation, const std::exception_ptr&)>;
 
   ExecutionJob() = default;
   ExecutionJob(const ExecutionJob&) = delete;
@@ -159,5 +159,66 @@ private:
   std::atomic_bool active_{ false };
   std::atomic<Generation> generation_{ 0 };
   CancelJob cancel_job_;
+};
+/** GUI-thread state for one operation, including the interval before its queued completion is delivered. */
+template <typename PlanPtr>
+class PlanningActivity
+{
+public:
+  bool begin(bool requires_plan = false)
+  {
+    if (busy_ || (requires_plan && !plan_))
+      return false;
+    busy_ = true;
+    stopping_ = false;
+    plan_ = {};
+    return true;
+  }
+
+  void finish(PlanPtr plan = {})
+  {
+    plan_ = stopping_ ? PlanPtr{} : std::move(plan);
+    busy_ = false;
+    stopping_ = false;
+  }
+
+  void reset()
+  {
+    stopping_ = false;
+    finish();
+  }
+
+  bool requestStop()
+  {
+    if (!canStop())
+      return false;
+    stopping_ = true;
+    return true;
+  }
+
+  bool busy() const
+  {
+    return busy_;
+  }
+
+  bool canExecute() const
+  {
+    return !busy_ && static_cast<bool>(plan_);
+  }
+
+  bool canStop() const
+  {
+    return busy_ && !stopping_;
+  }
+
+  PlanPtr plan() const
+  {
+    return plan_;
+  }
+
+private:
+  PlanPtr plan_;
+  bool busy_{ false };
+  bool stopping_{ false };
 };
 }  // namespace moveit_rviz_plugin

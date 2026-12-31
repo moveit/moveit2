@@ -36,7 +36,10 @@
 #include <gtest/gtest.h>
 
 #include <condition_variable>
+#include <chrono>
+#include <future>
 #include <mutex>
+#include <memory>
 #include <stdexcept>
 
 namespace moveit_rviz_plugin
@@ -61,10 +64,10 @@ TEST(ExecutionJob, RejectsConcurrentJob)
         }
         condition.notify_one();
       },
-      [](ExecutionJob::Generation, std::exception_ptr) {}));
+      [](ExecutionJob::Generation, const std::exception_ptr&) {}));
 
   EXPECT_FALSE(execution.start([&](ExecutionJob::Generation) { second_job_ran = true; }, [] {},
-                               [](ExecutionJob::Generation, std::exception_ptr) {}));
+                               [](ExecutionJob::Generation, const std::exception_ptr&) {}));
   execution.cancelAndWait();
   EXPECT_FALSE(second_job_ran);
   EXPECT_FALSE(execution.active());
@@ -92,7 +95,7 @@ TEST(ExecutionJob, DestructionCancelsBeforeJoining)
           }
           condition.notify_one();
         },
-        [](ExecutionJob::Generation, std::exception_ptr) {}));
+        [](ExecutionJob::Generation, const std::exception_ptr&) {}));
   }
 
   EXPECT_TRUE(canceled);
@@ -104,7 +107,7 @@ TEST(ExecutionJob, CancelAndWaitInvalidatesCompletion)
   ExecutionJob execution;
   ExecutionJob::Generation generation = 0;
   ASSERT_TRUE(execution.start([&](ExecutionJob::Generation value) { generation = value; }, [] {},
-                              [](ExecutionJob::Generation, std::exception_ptr) {}));
+                              [](ExecutionJob::Generation, const std::exception_ptr&) {}));
 
   execution.wait();
   ASSERT_TRUE(execution.isCurrent(generation));
@@ -118,12 +121,12 @@ TEST(ExecutionJob, NewJobInvalidatesPreviousCompletion)
   ExecutionJob::Generation first_generation = 0;
   ExecutionJob::Generation second_generation = 0;
   ASSERT_TRUE(execution.start([&](ExecutionJob::Generation value) { first_generation = value; }, [] {},
-                              [](ExecutionJob::Generation, std::exception_ptr) {}));
+                              [](ExecutionJob::Generation, const std::exception_ptr&) {}));
   execution.wait();
   ASSERT_TRUE(execution.isCurrent(first_generation));
 
   ASSERT_TRUE(execution.start([&](ExecutionJob::Generation value) { second_generation = value; }, [] {},
-                              [](ExecutionJob::Generation, std::exception_ptr) {}));
+                              [](ExecutionJob::Generation, const std::exception_ptr&) {}));
   execution.wait();
 
   EXPECT_FALSE(execution.isCurrent(first_generation));
@@ -143,7 +146,7 @@ TEST(ExecutionJob, ReportsExceptionsAndAllowsRestart)
         throw std::runtime_error("execution failed");
       },
       [] {},
-      [&](ExecutionJob::Generation generation, std::exception_ptr caught_exception) {
+      [&](ExecutionJob::Generation generation, const std::exception_ptr& caught_exception) {
         exception_generation = generation;
         exception = caught_exception;
       }));
@@ -156,7 +159,7 @@ TEST(ExecutionJob, ReportsExceptionsAndAllowsRestart)
 
   bool restarted_job_ran = false;
   ASSERT_TRUE(execution.start([&](ExecutionJob::Generation) { restarted_job_ran = true; }, [] {},
-                              [](ExecutionJob::Generation, std::exception_ptr) {}));
+                              [](ExecutionJob::Generation, const std::exception_ptr&) {}));
   execution.wait();
   EXPECT_TRUE(restarted_job_ran);
 }
@@ -165,11 +168,119 @@ TEST(ExecutionJob, ContainsExceptionHandlerFailures)
 {
   ExecutionJob execution;
   ASSERT_TRUE(execution.start([](ExecutionJob::Generation) { throw std::runtime_error("execution failed"); }, [] {},
-                              [](ExecutionJob::Generation, std::exception_ptr) {
+                              [](ExecutionJob::Generation, const std::exception_ptr&) {
                                 throw std::runtime_error("reporting failed");
                               }));
 
   execution.wait();
   EXPECT_FALSE(execution.active());
+}
+
+TEST(ExecutionJob, CancelsActiveWorkerWithoutInvalidatingItsCompletion)
+{
+  using namespace std::chrono_literals;
+  ExecutionJob execution;
+  std::promise<void> entered, release;
+  auto entered_future = entered.get_future();
+  auto release_future = release.get_future();
+  std::atomic_int cancel_calls{ 0 };
+  ExecutionJob::Generation generation = 0;
+  ASSERT_TRUE(execution.start(
+      [&](ExecutionJob::Generation value) {
+        generation = value;
+        entered.set_value();
+        release_future.wait();
+      },
+      [&] {
+        if (++cancel_calls == 1)
+          release.set_value();
+      },
+      {}));
+  EXPECT_EQ(entered_future.wait_for(2s), std::future_status::ready);
+  execution.cancel();
+  execution.wait();
+  EXPECT_EQ(cancel_calls.load(), 1);
+  EXPECT_TRUE(execution.isCurrent(generation));
+  EXPECT_FALSE(execution.active());
+  execution.cancel();
+  EXPECT_EQ(cancel_calls.load(), 1);
+}
+
+TEST(ExecutionJob, JoinsCompletedWorkerWhenStartingWithoutExplicitWait)
+{
+  using namespace std::chrono_literals;
+  ExecutionJob execution;
+  std::promise<void> first_done;
+  auto done = first_done.get_future();
+  ExecutionJob::Generation previous = 0, next = 0;
+  ASSERT_TRUE(execution.start(
+      [&](ExecutionJob::Generation value) {
+        previous = value;
+        first_done.set_value();
+      },
+      [] {}, {}));
+  ASSERT_EQ(done.wait_for(2s), std::future_status::ready);
+  const auto deadline = std::chrono::steady_clock::now() + 2s;
+  while (execution.active() && std::chrono::steady_clock::now() < deadline)
+    std::this_thread::yield();
+  ASSERT_FALSE(execution.active());
+  ASSERT_TRUE(execution.start([&](ExecutionJob::Generation value) { next = value; }, [] {}, {}));
+  execution.wait();
+  EXPECT_FALSE(execution.isCurrent(previous));
+  EXPECT_TRUE(execution.isCurrent(next));
+  EXPECT_NE(previous, next);
+}
+
+TEST(PlanningActivity, RejectsIdleStopAndExecutionWithoutPlan)
+{
+  PlanningActivity<std::shared_ptr<int>> activity;
+  EXPECT_FALSE(activity.requestStop());
+  EXPECT_FALSE(activity.begin(true));
+  ASSERT_TRUE(activity.begin());
+  ASSERT_TRUE(activity.requestStop());
+  EXPECT_FALSE(activity.requestStop());
+  activity.finish();
+  EXPECT_FALSE(activity.requestStop());
+  EXPECT_FALSE(activity.begin(true));
+  EXPECT_TRUE(activity.begin());
+}
+
+TEST(PlanningActivity, RejectsPlanningUntilQueuedCompletionIsConsumed)
+{
+  PlanningActivity<std::shared_ptr<int>> activity;
+  auto plan_a = std::make_shared<int>(1);
+  auto plan_b = std::make_shared<int>(2);
+  ASSERT_TRUE(activity.begin());
+  EXPECT_FALSE(activity.begin());
+  EXPECT_FALSE(activity.canExecute());
+  activity.finish(plan_a);
+  EXPECT_EQ(activity.plan(), plan_a);
+  ASSERT_TRUE(activity.begin());
+  EXPECT_FALSE(activity.begin(true));
+  activity.finish(plan_b);
+  EXPECT_EQ(activity.plan(), plan_b);
+}
+
+TEST(PlanningActivity, CancelAndReloadClearPlanAndRestoreControls)
+{
+  PlanningActivity<std::shared_ptr<int>> activity;
+  ASSERT_TRUE(activity.begin());
+  EXPECT_TRUE(activity.canStop());
+  EXPECT_TRUE(activity.requestStop());
+  EXPECT_FALSE(activity.canStop());
+  activity.finish(std::make_shared<int>(1));
+  EXPECT_FALSE(activity.canExecute());
+
+  ASSERT_TRUE(activity.begin());
+  activity.finish(std::make_shared<int>(2));
+  ASSERT_TRUE(activity.canExecute());
+  ASSERT_TRUE(activity.begin(true));
+  EXPECT_FALSE(activity.canExecute());
+  EXPECT_TRUE(activity.canStop());
+  activity.reset();
+  EXPECT_FALSE(activity.busy());
+  EXPECT_FALSE(activity.canStop());
+  EXPECT_FALSE(activity.canExecute());
+  EXPECT_TRUE(activity.begin());
 }
 }  // namespace moveit_rviz_plugin

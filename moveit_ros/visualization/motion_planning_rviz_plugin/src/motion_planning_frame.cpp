@@ -486,6 +486,9 @@ void MotionPlanningFrame::changePlanningGroupHelper()
 void MotionPlanningFrame::clearRobotModel()
 {
   execution_job_.cancelAndWait();
+  planning_activity_.reset();
+  planned_move_group_.reset();
+  updateExecutionControls();
   ui_->planner_param_treeview->setMoveGroup(moveit::planning_interface::MoveGroupInterfacePtr());
   joints_tab_->clearRobotModel();
   move_group_.reset();

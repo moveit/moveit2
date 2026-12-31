@@ -148,7 +148,8 @@ protected:
   // TODO (ddengster): Enable when moveit_ros_perception is ported
   //  moveit::semantic_world::SemanticWorldPtr semantic_world_;
 
-  moveit::planning_interface::MoveGroupInterface::PlanPtr current_plan_;
+  PlanningActivity<moveit::planning_interface::MoveGroupInterface::PlanPtr> planning_activity_;
+  moveit::planning_interface::MoveGroupInterfacePtr planned_move_group_;
   moveit_warehouse::PlanningSceneStoragePtr planning_scene_storage_;
   moveit_warehouse::ConstraintsStoragePtr constraints_storage_;
   moveit_warehouse::RobotStateStoragePtr robot_state_storage_;
@@ -175,8 +176,6 @@ private Q_SLOTS:
   void approximateIKChanged(int state);
 
   // Planning tab
-  bool computeCartesianPlan();
-  bool computeJointSpacePlan();
   void planButtonClicked();
   void executeButtonClicked();
   void planAndExecuteButtonClicked();
@@ -250,22 +249,19 @@ private:
   void populatePlannerDescription(const moveit_msgs::msg::PlannerInterfaceDescription& desc);
 
   // Planning tab
-  void computePlanButtonClicked();
+  void startPlanning(bool execute);
+  void updateExecutionControls();
   moveit::planning_interface::MoveGroupInterface::PlanPtr
   computeCartesianPlan(const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
                        const moveit::core::RobotState& goal, double velocity_scaling_factor,
-                       double acceleration_scaling_factor);
-  void computeExecuteButtonClicked(const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
-                                   const moveit::planning_interface::MoveGroupInterface::PlanPtr& plan,
-                                   ExecutionJob::Generation execution_generation);
-  void computePlanAndExecuteButtonClicked(const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
-                                          bool use_cartesian_path,
-                                          const moveit::core::RobotStateConstPtr& cartesian_goal,
-                                          double velocity_scaling_factor, double acceleration_scaling_factor,
-                                          ExecutionJob::Generation execution_generation);
-  void queueFinishedExecution(bool success, ExecutionJob::Generation execution_generation,
+                       double acceleration_scaling_factor,
+                       moveit::planning_interface::ExecutionCancellation& cancellation);
+  void queueFinishedOperation(bool success, bool execute, ExecutionJob::Generation execution_generation,
+                              const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
                               const moveit::planning_interface::MoveGroupInterface::PlanPtr& plan = {});
-  void queueFailedExecution(ExecutionJob::Generation execution_generation, std::exception_ptr exception);
+  void queueFailedOperation(bool execute, ExecutionJob::Generation execution_generation,
+                            const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
+                            std::exception_ptr exception);
   void onFinishedExecution(bool success);
   void populateConstraintsList();
   void populateConstraintsList(const std::vector<std::string>& constr);

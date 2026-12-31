@@ -39,6 +39,7 @@
 
 #include <cstdint>
 #include <moveit/macros/class_forward.hpp>
+#include <moveit/move_group_interface/execution_cancellation.hpp>
 #include <moveit/robot_state/robot_state.hpp>
 #include <moveit/utils/moveit_error_code.hpp>
 #include <moveit_msgs/msg/robot_trajectory.hpp>
@@ -723,6 +724,17 @@ public:
      specified
       target. No execution is performed. The resulting plan is stored in \e plan*/
   moveit::core::MoveItErrorCode plan(Plan& plan);
+
+  /** Cancelable variants for owned workers. Cancellation prevents further submissions and releases local
+   *  result waits; cancellation of a previously submitted remote goal is best effort, not an emergency stop.
+   *  Use one cancellation object per operation. */
+  moveit::core::MoveItErrorCode planCancelable(Plan& plan, ExecutionCancellation& cancellation);
+  moveit::core::MoveItErrorCode moveCancelable(ExecutionCancellation& cancellation);
+  moveit::core::MoveItErrorCode executeCancelable(const Plan& plan, ExecutionCancellation& cancellation);
+  double computeCartesianPathCancelable(const std::vector<geometry_msgs::msg::Pose>& waypoints, double eef_step,
+                                        moveit_msgs::msg::RobotTrajectory& trajectory,
+                                        moveit_msgs::msg::RobotState& start_state, bool avoid_collisions,
+                                        ExecutionCancellation& cancellation);
 
   /** \brief Given a \e plan, execute it without waiting for completion.
    *  \param [in] plan The motion plan for which to execute
