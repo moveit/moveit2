@@ -29,5 +29,21 @@ ament_target_dependencies(${MOVEIT_LIB_NAME}
 )
 target_include_directories(${MOVEIT_LIB_NAME} PRIVATE "${OGRE_PREFIX_DIR}/include")
 
+<<<<<<< HEAD
 install(DIRECTORY include/ DESTINATION include)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${MOVEIT_LIB_NAME}_core_export.h DESTINATION include)
+=======
+install(DIRECTORY include/ DESTINATION include/moveit_ros_visualization)
+install(
+  FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/moveit_planning_scene_rviz_plugin_core_export.h
+  DESTINATION include/moveit_ros_visualization)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_planning_scene_display_updates
+                  test/test_planning_scene_display_updates.cpp)
+  target_link_libraries(test_planning_scene_display_updates
+                        moveit_planning_scene_rviz_plugin_core)
+endif()
+>>>>>>> 1d221b2 (Fix RViz segfault when planning scene updates arrive during model reload (#4114))

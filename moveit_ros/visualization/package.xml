@@ -42,8 +42,12 @@
   <depend>rviz2</depend>
   <depend>tf2_eigen</depend>
 
+<<<<<<< HEAD
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
+=======
+  <test_depend>ament_cmake_gtest</test_depend>
+>>>>>>> 1d221b2 (Fix RViz segfault when planning scene updates arrive during model reload (#4114))
 
   <export>
     <build_type>ament_cmake</build_type>
