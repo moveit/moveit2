@@ -40,6 +40,8 @@
 #include <stdexcept>
 #include <sstream>
 #include <memory>
+#include <future>
+#include <optional>
 
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/version.h>
@@ -881,10 +883,110 @@ public:
     return res->error_code;
   }
 
+  template <typename Action>
+  std::optional<typename rclcpp_action::ClientGoalHandle<Action>::WrappedResult>
+  waitForCancelableAction(const std::shared_ptr<rclcpp_action::Client<Action>>& client,
+                          const typename Action::Goal& goal, ExecutionCancellation& cancellation)
+  {
+    if (!client || !client->action_server_is_ready() || cancellation.cancelled())
+      return {};
+
+    using GoalHandle = rclcpp_action::ClientGoalHandle<Action>;
+    using Result = typename GoalHandle::WrappedResult;
+    auto state = std::make_shared<detail::CancellableActionState<GoalHandle, Result>>();
+    // Callbacks must not capture stack references or the interface. A response may arrive after the wait ends.
+    const auto cancel_goal = [weak_client = std::weak_ptr<rclcpp_action::Client<Action>>(client),
+                              logger = logger_](const typename GoalHandle::SharedPtr& handle) {
+      if (!handle)
+        return;
+      try
+      {
+        if (auto action_client = weak_client.lock())
+          action_client->async_cancel_goal(handle);
+      }
+      catch (const std::exception& error)
+      {
+        RCLCPP_WARN(logger, "Unable to request goal cancellation: %s", error.what());
+      }
+    };
+    typename rclcpp_action::Client<Action>::SendGoalOptions options;
+    options.goal_response_callback = [state, cancel_goal](const typename GoalHandle::SharedPtr& handle) {
+      cancel_goal(state->accepted(handle));
+    };
+    options.result_callback = [state](const Result& result) { state->completed(result); };
+
+    // Hold the submission lock only for the asynchronous send, not for the wait.
+    if (!cancellation.submit([&] { client->async_send_goal(goal, options); }))
+      return {};
+
+    try
+    {
+      auto result = state->wait(cancellation, [&] {
+        return rclcpp::ok(node_->get_node_base_interface()->get_context()) && client->action_server_is_ready();
+      });
+      if (result)
+        return result;
+    }
+    catch (...)
+    {
+      cancel_goal(state->abandon());
+      throw;
+    }
+    cancel_goal(state->abandon());
+    return {};
+  }
+
+  template <typename Result>
+  moveit::core::MoveItErrorCode cancelableResultCode(const std::optional<Result>& result,
+                                                     const ExecutionCancellation& cancellation)
+  {
+    if (cancellation.cancelled())
+      return moveit::core::MoveItErrorCode::PREEMPTED;
+    if (!result || !result->result)
+      return moveit::core::MoveItErrorCode::FAILURE;
+    if (result->code != rclcpp_action::ResultCode::SUCCEEDED &&
+        result->result->error_code.val == moveit::core::MoveItErrorCode::SUCCESS)
+      return moveit::core::MoveItErrorCode::FAILURE;
+    return result->result->error_code;
+  }
+
+  moveit::core::MoveItErrorCode planOrMoveCancelable(Plan* plan, ExecutionCancellation& cancellation)
+  {
+    moveit_msgs::action::MoveGroup::Goal goal;
+    constructGoal(goal);
+    goal.planning_options.plan_only = plan != nullptr;
+    goal.planning_options.look_around = !plan && can_look_;
+    goal.planning_options.replan = !plan && can_replan_;
+    if (!plan)
+      goal.planning_options.replan_delay = replan_delay_;
+    goal.planning_options.planning_scene_diff.is_diff = true;
+    goal.planning_options.planning_scene_diff.robot_state.is_diff = true;
+    auto result = waitForCancelableAction<moveit_msgs::action::MoveGroup>(move_action_client_, goal, cancellation);
+    auto code = cancelableResultCode(result, cancellation);
+    if (plan && code == moveit::core::MoveItErrorCode::SUCCESS)
+    {
+      plan->trajectory = result->result->planned_trajectory;
+      plan->start_state = result->result->trajectory_start;
+      plan->planning_time = result->result->planning_time;
+    }
+    return code;
+  }
+
+  moveit::core::MoveItErrorCode executeCancelable(const Plan& plan, ExecutionCancellation& cancellation)
+  {
+    moveit_msgs::action::ExecuteTrajectory::Goal goal;
+    goal.trajectory = plan.trajectory;
+    return cancelableResultCode(waitForCancelableAction<moveit_msgs::action::ExecuteTrajectory>(execute_action_client_,
+                                                                                                goal, cancellation),
+                                cancellation);
+  }
+
   double computeCartesianPath(const std::vector<geometry_msgs::msg::Pose>& waypoints, double step,
                               moveit_msgs::msg::RobotTrajectory& msg,
                               const moveit_msgs::msg::Constraints& path_constraints, bool avoid_collisions,
-                              moveit_msgs::msg::MoveItErrorCodes& error_code)
+                              moveit_msgs::msg::MoveItErrorCodes& error_code,
+                              ExecutionCancellation* cancellation = nullptr,
+                              moveit_msgs::msg::RobotState* start_state = nullptr)
   {
     auto req = std::make_shared<moveit_msgs::srv::GetCartesianPath::Request>();
     moveit_msgs::srv::GetCartesianPath::Response::SharedPtr response;
@@ -901,14 +1003,48 @@ public:
     req->max_velocity_scaling_factor = max_velocity_scaling_factor_;
     req->max_acceleration_scaling_factor = max_acceleration_scaling_factor_;
 
-    auto future_response = cartesian_path_service_->async_send_request(req);
-    if (future_response.valid())
+    using PendingRequest = decltype(cartesian_path_service_->async_send_request(req));
+    std::optional<PendingRequest> future_response;
+    const auto submit = [&] { future_response.emplace(cartesian_path_service_->async_send_request(req)); };
+    if (cancellation)
     {
-      response = future_response.get();
+      if (!cartesian_path_service_->service_is_ready())
+      {
+        error_code.val = error_code.FAILURE;
+        return -1.0;
+      }
+      if (!cancellation->submit(submit))
+      {
+        error_code.val = error_code.PREEMPTED;
+        return -1.0;
+      }
+      while (future_response->wait_for(std::chrono::milliseconds(20)) != std::future_status::ready)
+      {
+        if (cancellation->cancelled() || !rclcpp::ok(node_->get_node_base_interface()->get_context()) ||
+            !cartesian_path_service_->service_is_ready())
+        {
+          cartesian_path_service_->remove_pending_request(*future_response);
+          error_code.val = cancellation->cancelled() ? error_code.PREEMPTED : error_code.FAILURE;
+          return -1.0;
+        }
+      }
+      if (cancellation->cancelled())
+      {
+        error_code.val = error_code.PREEMPTED;
+        return -1.0;
+      }
+    }
+    else
+      submit();
+    if (future_response->valid())
+    {
+      response = future_response->get();
       error_code = response->error_code;
       if (response->error_code.val == moveit_msgs::msg::MoveItErrorCodes::SUCCESS)
       {
         msg = response->solution;
+        if (start_state)
+          *start_state = response->start_state;
         return response->fraction;
       }
       else
@@ -1503,6 +1639,33 @@ double MoveGroupInterface::computeCartesianPath(const std::vector<geometry_msgs:
     moveit_msgs::msg::MoveItErrorCodes& err = error_code ? *error_code : err_tmp;
     return impl_->computeCartesianPath(waypoints, eef_step, trajectory, path_constraints, avoid_collisions, err);
   }
+}
+
+moveit::core::MoveItErrorCode MoveGroupInterface::planCancelable(Plan& plan, ExecutionCancellation& cancellation)
+{
+  return impl_->planOrMoveCancelable(&plan, cancellation);
+}
+
+moveit::core::MoveItErrorCode MoveGroupInterface::moveCancelable(ExecutionCancellation& cancellation)
+{
+  return impl_->planOrMoveCancelable(nullptr, cancellation);
+}
+
+moveit::core::MoveItErrorCode MoveGroupInterface::executeCancelable(const Plan& plan,
+                                                                    ExecutionCancellation& cancellation)
+{
+  return impl_->executeCancelable(plan, cancellation);
+}
+
+double MoveGroupInterface::computeCartesianPathCancelable(const std::vector<geometry_msgs::msg::Pose>& waypoints,
+                                                          double eef_step,
+                                                          moveit_msgs::msg::RobotTrajectory& trajectory,
+                                                          moveit_msgs::msg::RobotState& start_state,
+                                                          bool avoid_collisions, ExecutionCancellation& cancellation)
+{
+  moveit_msgs::msg::MoveItErrorCodes error_code;
+  return impl_->computeCartesianPath(waypoints, eef_step, trajectory, moveit_msgs::msg::Constraints(), avoid_collisions,
+                                     error_code, &cancellation, &start_state);
 }
 
 void MoveGroupInterface::stop()

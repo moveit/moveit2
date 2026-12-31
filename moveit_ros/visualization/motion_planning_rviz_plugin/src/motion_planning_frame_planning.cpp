@@ -51,32 +51,167 @@
 namespace moveit_rviz_plugin
 {
 
-void MotionPlanningFrame::planButtonClicked()
+namespace
 {
-  publishSceneIfNeeded();
-  planning_display_->addBackgroundJob([this] { computePlanButtonClicked(); }, "compute plan");
+void requestCancellation(const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
+                         moveit::planning_interface::ExecutionCancellation& cancellation, bool stop_motion,
+                         const rclcpp::Logger& logger)
+{
+  cancellation.cancel();
+  if (stop_motion)
+  {
+    try
+    {
+      move_group->stop();
+    }
+    catch (const std::exception& error)
+    {
+      RCLCPP_ERROR(logger, "Unable to publish stop request: %s", error.what());
+    }
+  }
+}
+}  // namespace
+
+void MotionPlanningFrame::updateExecutionControls()
+{
+  ui_->plan_button->setEnabled(!planning_activity_.busy());
+  ui_->plan_and_execute_button->setEnabled(!planning_activity_.busy());
+  ui_->execute_button->setEnabled(planning_activity_.canExecute());
+  ui_->stop_button->setEnabled(planning_activity_.canStop());
 }
 
-void MotionPlanningFrame::executeButtonClicked()
+void MotionPlanningFrame::planButtonClicked()
 {
-  ui_->execute_button->setEnabled(false);
-  // execution is done in a separate thread, to not block other background jobs by blocking for synchronous execution
-  planning_display_->spawnBackgroundJob([this] { computeExecuteButtonClicked(); });
+  startPlanning(false);
 }
 
 void MotionPlanningFrame::planAndExecuteButtonClicked()
 {
+  startPlanning(true);
+}
+
+void MotionPlanningFrame::executeButtonClicked()
+{
+  if (!move_group_ || planned_move_group_ != move_group_ || !planning_activity_.canExecute() || execution_job_.active())
+    return;
+
+  auto move_group = move_group_;
+  auto plan = planning_activity_.plan();
+  auto cancellation = std::make_shared<moveit::planning_interface::ExecutionCancellation>();
+  if (!planning_activity_.begin(true))
+    return;
+  planned_move_group_.reset();
+  updateExecutionControls();
+  try
+  {
+    if (execution_job_.start(
+            [this, move_group, plan, cancellation](ExecutionJob::Generation generation) {
+              const bool success =
+                  move_group->executeCancelable(*plan, *cancellation) == moveit::core::MoveItErrorCode::SUCCESS;
+              queueFinishedOperation(success, true, generation, move_group);
+            },
+            [move_group, cancellation, logger = logger_] {
+              requestCancellation(move_group, *cancellation, true, logger);
+            },
+            [this, move_group](ExecutionJob::Generation generation, const std::exception_ptr& exception) {
+              queueFailedOperation(true, generation, move_group, exception);
+            }))
+      return;
+  }
+  catch (const std::exception& error)
+  {
+    RCLCPP_ERROR(logger_, "Failed to start execution: %s", error.what());
+  }
+  planning_activity_.reset();
+  updateExecutionControls();
+  ui_->result_label->setText("Failed");
+}
+
+void MotionPlanningFrame::startPlanning(bool execute)
+{
+  if (!move_group_ || planning_activity_.busy() || execution_job_.active())
+    return;
+
   publishSceneIfNeeded();
-  ui_->plan_and_execute_button->setEnabled(false);
-  ui_->execute_button->setEnabled(false);
-  // execution is done in a separate thread, to not block other background jobs by blocking for synchronous execution
-  planning_display_->spawnBackgroundJob([this] { computePlanAndExecuteButtonClicked(); });
+  configureForPlanning();
+  planning_display_->rememberPreviousStartState();
+  if (execute)
+    move_group_->setStartStateToCurrentState();
+
+  auto move_group = move_group_;
+  const bool use_cartesian_path = ui_->use_cartesian_path->isEnabled() && ui_->use_cartesian_path->checkState();
+  moveit::core::RobotStateConstPtr cartesian_goal;
+  if (use_cartesian_path)
+    cartesian_goal = std::make_shared<moveit::core::RobotState>(*planning_display_->getQueryGoalState());
+  const double velocity_scaling_factor = ui_->velocity_scaling_factor->value();
+  const double acceleration_scaling_factor = ui_->acceleration_scaling_factor->value();
+  auto cancellation = std::make_shared<moveit::planning_interface::ExecutionCancellation>();
+
+  if (!planning_activity_.begin())
+    return;
+  planned_move_group_.reset();
+  updateExecutionControls();
+  if (!execute)
+    ui_->result_label->setText("Planning...");
+
+  try
+  {
+    if (execution_job_.start(
+            [this, move_group, use_cartesian_path, cartesian_goal, velocity_scaling_factor, acceleration_scaling_factor,
+             cancellation, execute](ExecutionJob::Generation generation) {
+              moveit::planning_interface::MoveGroupInterface::PlanPtr plan;
+              bool success = false;
+              if (use_cartesian_path)
+              {
+                plan = computeCartesianPlan(move_group, *cartesian_goal, velocity_scaling_factor,
+                                            acceleration_scaling_factor, *cancellation);
+                success = static_cast<bool>(plan);
+                if (success && execute)
+                {
+                  success =
+                      move_group->executeCancelable(*plan, *cancellation) == moveit::core::MoveItErrorCode::SUCCESS;
+                }
+              }
+              else if (execute)
+              {
+                success = move_group->moveCancelable(*cancellation) == moveit::core::MoveItErrorCode::SUCCESS;
+              }
+              else
+              {
+                plan = std::make_shared<moveit::planning_interface::MoveGroupInterface::Plan>();
+                success = move_group->planCancelable(*plan, *cancellation) == moveit::core::MoveItErrorCode::SUCCESS;
+              }
+              queueFinishedOperation(success, execute, generation, move_group, plan);
+            },
+            [move_group, cancellation, execute, logger = logger_] {
+              requestCancellation(move_group, *cancellation, execute, logger);
+            },
+            [this, execute, move_group](ExecutionJob::Generation generation, const std::exception_ptr& exception) {
+              queueFailedOperation(execute, generation, move_group, exception);
+            }))
+      return;
+  }
+  catch (const std::exception& error)
+  {
+    RCLCPP_ERROR(logger_, "Failed to start planning: %s", error.what());
+  }
+  planning_activity_.reset();
+  updateExecutionControls();
+  ui_->result_label->setText("Failed");
 }
 
 void MotionPlanningFrame::stopButtonClicked()
 {
-  ui_->stop_button->setEnabled(false);  // avoid clicking again
-  planning_display_->addBackgroundJob([this] { computeStopButtonClicked(); }, "stop");
+  if (planning_activity_.requestStop())
+  {
+    updateExecutionControls();
+    execution_job_.cancel();
+  }
+  else if (!planning_activity_.busy() && move_group_)
+  {
+    auto move_group = move_group_;
+    planning_display_->addBackgroundJob([move_group] { move_group->stop(); }, "stop");
+  }
 }
 
 void MotionPlanningFrame::allowReplanningToggled(bool checked)
@@ -122,18 +257,22 @@ void MotionPlanningFrame::onClearOctomapClicked()
   ui_->clear_octomap_button->setEnabled(false);
 }
 
-bool MotionPlanningFrame::computeCartesianPlan()
+moveit::planning_interface::MoveGroupInterface::PlanPtr
+MotionPlanningFrame::computeCartesianPlan(const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
+                                          const moveit::core::RobotState& goal, double velocity_scaling_factor,
+                                          double acceleration_scaling_factor,
+                                          moveit::planning_interface::ExecutionCancellation& cancellation)
 {
+  if (cancellation.cancelled())
+    return {};
   rclcpp::Time start = rclcpp::Clock().now();
-  // get goal pose
-  moveit::core::RobotState goal = *planning_display_->getQueryGoalState();
   std::vector<geometry_msgs::msg::Pose> waypoints;
-  const std::string& link_name = move_group_->getEndEffectorLink();
-  const moveit::core::LinkModel* link = move_group_->getRobotModel()->getLinkModel(link_name);
+  const std::string& link_name = move_group->getEndEffectorLink();
+  const moveit::core::LinkModel* link = move_group->getRobotModel()->getLinkModel(link_name);
   if (!link)
   {
     RCLCPP_ERROR_STREAM(logger_, "Failed to determine unique end-effector link: " << link_name);
-    return false;
+    return {};
   }
   waypoints.push_back(tf2::toMsg(goal.getGlobalLinkTransform(link)));
 
@@ -143,104 +282,86 @@ bool MotionPlanningFrame::computeCartesianPlan()
 
   // compute trajectory
   moveit_msgs::msg::RobotTrajectory trajectory;
-  double fraction = move_group_->computeCartesianPath(waypoints, cart_step_size, trajectory, avoid_collisions);
+  moveit_msgs::msg::RobotState start_state;
+  double fraction = move_group->computeCartesianPathCancelable(waypoints, cart_step_size, trajectory, start_state,
+                                                               avoid_collisions, cancellation);
 
-  if (fraction >= 1.0)
+  if (fraction >= 1.0 && !cancellation.cancelled())
   {
     RCLCPP_INFO(logger_, "Achieved %f %% of Cartesian path", fraction * 100.);
 
     // Compute time parameterization to also provide velocities
     // https://groups.google.com/forum/#!topic/moveit-users/MOoFxy2exT4
-    robot_trajectory::RobotTrajectory rt(move_group_->getRobotModel(), move_group_->getName());
-    rt.setRobotTrajectoryMsg(*move_group_->getCurrentState(), trajectory);
+    robot_trajectory::RobotTrajectory rt(move_group->getRobotModel(), move_group->getName());
+    // Use the returned planning snapshot instead of another ROS-time state wait during teardown.
+    moveit::core::RobotState reference_state(move_group->getRobotModel());
+    reference_state.setToDefaultValues();
+    if (!moveit::core::robotStateMsgToRobotState(start_state, reference_state) || cancellation.cancelled())
+      return {};
+    rt.setRobotTrajectoryMsg(reference_state, trajectory);
     trajectory_processing::TimeOptimalTrajectoryGeneration time_parameterization;
-    bool success = time_parameterization.computeTimeStamps(rt, ui_->velocity_scaling_factor->value(),
-                                                           ui_->acceleration_scaling_factor->value());
+    bool success = time_parameterization.computeTimeStamps(rt, velocity_scaling_factor, acceleration_scaling_factor);
     RCLCPP_INFO(logger_, "Computing time stamps %s", success ? "SUCCEEDED" : "FAILED");
 
-    // Store trajectory in current_plan_
-    current_plan_ = std::make_shared<moveit::planning_interface::MoveGroupInterface::Plan>();
-    rt.getRobotTrajectoryMsg(current_plan_->trajectory);
-    current_plan_->planning_time = (rclcpp::Clock().now() - start).seconds();
-    return success;
+    if (success && !cancellation.cancelled())
+    {
+      auto plan = std::make_shared<moveit::planning_interface::MoveGroupInterface::Plan>();
+      rt.getRobotTrajectoryMsg(plan->trajectory);
+      plan->planning_time = (rclcpp::Clock().now() - start).seconds();
+      return plan;
+    }
   }
-  return false;
+  return {};
 }
 
-bool MotionPlanningFrame::computeJointSpacePlan()
+void MotionPlanningFrame::queueFinishedOperation(bool success, bool execute, ExecutionJob::Generation generation,
+                                                 const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
+                                                 const moveit::planning_interface::MoveGroupInterface::PlanPtr& plan)
 {
-  current_plan_ = std::make_shared<moveit::planning_interface::MoveGroupInterface::Plan>();
-  return move_group_->plan(*current_plan_) == moveit::core::MoveItErrorCode::SUCCESS;
+  QMetaObject::invokeMethod(
+      this,
+      [this, success, execute, generation, move_group, plan] {
+        if (!execution_job_.isCurrent(generation))
+          return;
+        // Keep controls locked even if the worker finished before this queued callback arrives.
+        execution_job_.wait();
+        const bool stopped = !planning_activity_.canStop();
+        const bool usable_plan = success && !execute && !stopped && plan && move_group == move_group_;
+        planning_activity_.finish(usable_plan ? plan : nullptr);
+        planned_move_group_ = usable_plan ? move_group : nullptr;
+        if (execute)
+        {
+          onFinishedExecution(success && !stopped);
+        }
+        else
+        {
+          ui_->result_label->setText(usable_plan ?
+                                         QString("Time: ").append(QString::number(plan->planning_time, 'f', 3)) :
+                                         QString(stopped ? "Stopped" : "Failed"));
+          Q_EMIT planningFinished();
+        }
+        updateExecutionControls();
+      },
+      Qt::QueuedConnection);
 }
 
-void MotionPlanningFrame::computePlanButtonClicked()
+void MotionPlanningFrame::queueFailedOperation(bool execute, ExecutionJob::Generation generation,
+                                               const moveit::planning_interface::MoveGroupInterfacePtr& move_group,
+                                               std::exception_ptr exception)
 {
-  if (!move_group_)
-    return;
-
-  // Clear status
-  ui_->result_label->setText("Planning...");
-
-  configureForPlanning();
-  planning_display_->rememberPreviousStartState();
-  bool success = (ui_->use_cartesian_path->isEnabled() && ui_->use_cartesian_path->checkState()) ?
-                     computeCartesianPlan() :
-                     computeJointSpacePlan();
-
-  if (success)
+  try
   {
-    ui_->execute_button->setEnabled(true);
-    ui_->result_label->setText(QString("Time: ").append(QString::number(current_plan_->planning_time, 'f', 3)));
+    std::rethrow_exception(std::move(exception));
   }
-  else
+  catch (const std::exception& error)
   {
-    current_plan_.reset();
-    ui_->result_label->setText("Failed");
+    RCLCPP_ERROR(logger_, "Planning or execution job failed: %s", error.what());
   }
-  Q_EMIT planningFinished();
-}
-
-void MotionPlanningFrame::computeExecuteButtonClicked()
-{
-  // ensures the MoveGroupInterface is not destroyed while executing
-  moveit::planning_interface::MoveGroupInterfacePtr mgi(move_group_);
-  if (mgi && current_plan_)
+  catch (...)
   {
-    ui_->stop_button->setEnabled(true);  // enable stopping
-    bool success = mgi->execute(*current_plan_) == moveit::core::MoveItErrorCode::SUCCESS;
-    onFinishedExecution(success);
+    RCLCPP_ERROR(logger_, "Planning or execution job failed with an unknown exception");
   }
-}
-
-void MotionPlanningFrame::computePlanAndExecuteButtonClicked()
-{
-  // ensures the MoveGroupInterface is not destroyed while executing
-  moveit::planning_interface::MoveGroupInterfacePtr mgi(move_group_);
-  if (!mgi)
-    return;
-  configureForPlanning();
-  planning_display_->rememberPreviousStartState();
-  // move_group::move() on the server side, will always start from the current state
-  // to suppress a warning, we pass an empty state (which encodes "start from current state")
-  mgi->setStartStateToCurrentState();
-  ui_->stop_button->setEnabled(true);
-  if (ui_->use_cartesian_path->isEnabled() && ui_->use_cartesian_path->checkState())
-  {
-    if (computeCartesianPlan())
-      computeExecuteButtonClicked();
-  }
-  else
-  {
-    bool success = mgi->move() == moveit::core::MoveItErrorCode::SUCCESS;
-    onFinishedExecution(success);
-  }
-  ui_->plan_and_execute_button->setEnabled(true);
-}
-
-void MotionPlanningFrame::computeStopButtonClicked()
-{
-  if (move_group_)
-    move_group_->stop();
+  queueFinishedOperation(false, execute, generation, move_group);
 }
 
 void MotionPlanningFrame::onFinishedExecution(bool success)
@@ -254,9 +375,6 @@ void MotionPlanningFrame::onFinishedExecution(bool success)
   {
     ui_->result_label->setText(!ui_->stop_button->isEnabled() ? "Stopped" : "Failed");
   }
-  // disable stop button
-  ui_->stop_button->setEnabled(false);
-
   // update query start state to current if necessary
   if (ui_->start_state_combo_box->currentText() == "<current>")
     startStateTextChanged(ui_->start_state_combo_box->currentText());
@@ -565,17 +683,20 @@ void MotionPlanningFrame::configureForPlanning()
 
 void MotionPlanningFrame::remotePlanCallback(const std_msgs::msg::Empty::ConstSharedPtr& /*msg*/)
 {
-  planButtonClicked();
+  QMetaObject::invokeMethod(
+      this, [this] { planButtonClicked(); }, Qt::QueuedConnection);
 }
 
 void MotionPlanningFrame::remoteExecuteCallback(const std_msgs::msg::Empty::ConstSharedPtr& /*msg*/)
 {
-  executeButtonClicked();
+  QMetaObject::invokeMethod(
+      this, [this] { executeButtonClicked(); }, Qt::QueuedConnection);
 }
 
 void MotionPlanningFrame::remoteStopCallback(const std_msgs::msg::Empty::ConstSharedPtr& /*msg*/)
 {
-  stopButtonClicked();
+  QMetaObject::invokeMethod(
+      this, [this] { stopButtonClicked(); }, Qt::QueuedConnection);
 }
 
 void MotionPlanningFrame::remoteUpdateStartStateCallback(const std_msgs::msg::Empty::ConstSharedPtr& /*msg*/)

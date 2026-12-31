@@ -35,6 +35,14 @@ if(WIN32)
   # .pyd)
 endif()
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_execution_cancellation
+                  test/execution_cancellation_test.cpp)
+  target_include_directories(test_execution_cancellation
+                             PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+endif()
+
 install(DIRECTORY include/ DESTINATION include/moveit_ros_planning_interface)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/moveit_move_group_interface_export.h
         DESTINATION include/moveit_ros_planning_interface)
