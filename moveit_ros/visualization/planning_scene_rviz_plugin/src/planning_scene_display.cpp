@@ -35,6 +35,8 @@
 
 /* Author: Ioan Sucan */
 
+#include <future>
+
 #include <moveit/common_planning_interface_objects/common_objects.hpp>
 #include <moveit/planning_scene_rviz_plugin/planning_scene_display.hpp>
 #include <moveit/rviz_plugin_render_tools/robot_state_visualization.hpp>
@@ -567,9 +569,13 @@ void PlanningSceneDisplay::loadRobotModel()
   // we need to make sure the clearing of the robot model is in the main thread,
   // so that rendering operations do not have data removed from underneath,
   // so the next function is executed in the main loop
-  addMainLoopJob([this] { clearRobotModel(); });
-
-  waitForAllMainLoopJobs();
+  // Wait for this job itself: waitForAllMainLoopJobs() returns once the queue is empty, which can happen while
+  // clearRobotModel() is still running. If clearJobs() drops the job, get() throws instead of waiting forever.
+  auto clear_task = std::make_shared<std::packaged_task<void()>>([this] { clearRobotModel(); });
+  std::future<void> cleared = clear_task->get_future();
+  addMainLoopJob([clear_task] { (*clear_task)(); });
+  clear_task.reset();
+  cleared.get();
 
   planning_scene_monitor::PlanningSceneMonitorPtr psm = createPlanningSceneMonitor();
   if (psm->getPlanningScene())
