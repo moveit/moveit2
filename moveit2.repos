@@ -1,10 +1,4 @@
-repositories:
-  # Keep moveit_* repos here because they are released with moveit
-  moveit_msgs:
-    type: git
-    url: https://github.com/moveit/moveit_msgs.git
-    version: ros2
-  moveit_resources:
-    type: git
-    url: https://github.com/moveit/moveit_resources.git
-    version: ros2
+# Jazzy CI builds against released apt packages only, so this file lists no source checkouts.
+# moveit_msgs and moveit_resources come from ros-jazzy-moveit-msgs and ros-jazzy-moveit-resources-*
+# (https://github.com/moveit/moveit2/issues/4115).
+repositories: {}
