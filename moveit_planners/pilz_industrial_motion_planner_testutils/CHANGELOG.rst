@@ -2,6 +2,12 @@
 Changelog for package pilz_industrial_motion_planner_testutils
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix broken image link in pilz testutils README (`#3791 <https://github.com/moveit/moveit2/issues/3791>`_) (`#3858 <https://github.com/moveit/moveit2/issues/3858>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Ismet Vahidzade, ismetvahidzade986-sketch, Ladislav Škvarka
+
 2.12.4 (2025-12-05)
 -------------------
 

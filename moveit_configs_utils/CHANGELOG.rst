@@ -2,6 +2,11 @@
 Changelog for package moveit_configs_utils
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Give the controller spawners a parameter file (`#3851 <https://github.com/moveit/moveit2/issues/3851>`_) (`#3869 <https://github.com/moveit/moveit2/issues/3869>`_)
+* Contributors: Claude Opus 5, Nathan Brooks
+
 2.12.4 (2025-12-05)
 -------------------
 

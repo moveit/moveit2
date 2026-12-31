@@ -2,6 +2,13 @@
 Changelog for package moveit_ros_benchmarks
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix moveit_ros_benchmarks compile fail (backport `#3593 <https://github.com/moveit/moveit2/issues/3593>`_) (`#3916 <https://github.com/moveit/moveit2/issues/3916>`_)
+* moveit_ros_benchmarks: Drop use of C++20 and go back to just use C++17 (backport `#3509 <https://github.com/moveit/moveit2/issues/3509>`_) (`#4081 <https://github.com/moveit/moveit2/issues/4081>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Claude Code, Isaac Saito, Ladislav Škvarka, mosfet80, Nathan Brooks, Silvio Traversaro
+
 2.12.4 (2025-12-05)
 -------------------
 

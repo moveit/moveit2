@@ -2,6 +2,15 @@
 Changelog for package moveit_ros_planning
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Replace shared_ptr unique checks (backport `#3793 <https://github.com/moveit/moveit2/issues/3793>`_) (`#3890 <https://github.com/moveit/moveit2/issues/3890>`_)
+* Fix PlanningSceneMonitor races that crash or hang on start and stop (`#4078 <https://github.com/moveit/moveit2/issues/4078>`_) (`#4088 <https://github.com/moveit/moveit2/issues/4088>`_)
+* Fix trajectory execution manager shutdown segfault (`#3828 <https://github.com/moveit/moveit2/issues/3828>`_) (`#4091 <https://github.com/moveit/moveit2/issues/4091>`_)
+* Give the controller spawners a parameter file (`#3851 <https://github.com/moveit/moveit2/issues/3851>`_) (`#3869 <https://github.com/moveit/moveit2/issues/3869>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Claude Code, Claude Opus 5, Daisuke Nishimatsu, Isaac Saito, Ladislav Škvarka, Marq Rasmussen, Nathan Brooks, Tobias Fischer
+
 2.12.4 (2025-12-05)
 -------------------
 * PSM: finish thread on rclcpp::shutdown (`#3484 <https://github.com/moveit/moveit2/issues/3484>`_) (`#3486 <https://github.com/moveit/moveit2/issues/3486>`_)

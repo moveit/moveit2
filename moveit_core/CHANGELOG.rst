@@ -2,6 +2,18 @@
 Changelog for package moveit_core
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Replace shared_ptr unique checks (backport `#3793 <https://github.com/moveit/moveit2/issues/3793>`_) (`#3890 <https://github.com/moveit/moveit2/issues/3890>`_)
+* Fix Trajectory template usage for `checkOvershoot` with StandardVector (backport `#3617 <https://github.com/moveit/moveit2/issues/3617>`_) (`#3924 <https://github.com/moveit/moveit2/issues/3924>`_)
+* Fix FloatingJointModel::getMaximumExtent(): cover full rotation range (`#3854 <https://github.com/moveit/moveit2/issues/3854>`_)
+* Fix build errors for macOS (`#3548 <https://github.com/moveit/moveit2/issues/3548>`_)
+* Fix findWayPointIndicesForDurationAfterStart method when out of bounds (`#3626 <https://github.com/moveit/moveit2/issues/3626>`_) (`#3874 <https://github.com/moveit/moveit2/issues/3874>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* normalize quaternion sign for planar joint (backport `#3628 <https://github.com/moveit/moveit2/issues/3628>`_) (`#3641 <https://github.com/moveit/moveit2/issues/3641>`_)
+* Populate velocities and accelerations for multidof joint trajectories (backport `#3635 <https://github.com/moveit/moveit2/issues/3635>`_) (`#3638 <https://github.com/moveit/moveit2/issues/3638>`_)
+* Contributors: Daisuke Nishimatsu, Dhruv Patel, Ezra Brooks, Isaac Saito, Joshua Supratman, Ladislav Škvarka, Nathan Brooks, Puja Chaudhury, Stephanie Eng, Tobias Fischer, Xingxin HE
+
 2.12.4 (2025-12-05)
 -------------------
 * Fix seg fault with attached objects during motion execution (`#3466 <https://github.com/moveit/moveit2/issues/3466>`_) (`#3470 <https://github.com/moveit/moveit2/issues/3470>`_)

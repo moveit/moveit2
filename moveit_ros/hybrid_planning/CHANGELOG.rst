@@ -2,6 +2,13 @@
 Changelog for package moveit_hybrid_planning
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Give the controller spawners a parameter file (`#3851 <https://github.com/moveit/moveit2/issues/3851>`_) (`#3869 <https://github.com/moveit/moveit2/issues/3869>`_)
+* De-flake servo and hybrid_planning launch fixtures (`#3809 <https://github.com/moveit/moveit2/issues/3809>`_) (`#3871 <https://github.com/moveit/moveit2/issues/3871>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Claude Opus 5, Claude Opus 5 (1M context), Ladislav Škvarka, Nathan Brooks
+
 2.12.4 (2025-12-05)
 -------------------
 

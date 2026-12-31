@@ -2,6 +2,12 @@
 Changelog for package moveit_kinematics
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix malformed XML in cached ik kinematics (`#3599 <https://github.com/moveit/moveit2/issues/3599>`_) (`#3870 <https://github.com/moveit/moveit2/issues/3870>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Isaac Saito, Ladislav Škvarka, mini-1235
+
 2.12.4 (2025-12-05)
 -------------------
 

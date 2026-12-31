@@ -2,6 +2,12 @@
 Changelog for package pilz_industrial_motion_planner
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Small code-readability improvements (`#3765 <https://github.com/moveit/moveit2/issues/3765>`_) (`#3926 <https://github.com/moveit/moveit2/issues/3926>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Gaël Écorchard, Ladislav Škvarka
+
 2.12.4 (2025-12-05)
 -------------------
 

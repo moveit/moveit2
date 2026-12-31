@@ -2,6 +2,14 @@
 Changelog for package moveit_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix arg name in PlanningScene stub file (backport `#3489 <https://github.com/moveit/moveit2/issues/3489>`_) (`#3918 <https://github.com/moveit/moveit2/issues/3918>`_)
+* moveit_py: release the GIL in plan(), the collision checks and set_from_ik (`#3935 <https://github.com/moveit/moveit2/issues/3935>`_)
+* Fix RobotState.state_info() (`#3588 <https://github.com/moveit/moveit2/issues/3588>`_) (`#3875 <https://github.com/moveit/moveit2/issues/3875>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Claude Opus 5.5, illyakaynov-vbti, Isaac Saito, Ladislav Škvarka, Matthijs van der Burgh, Nathan Brooks, Samuele Sandrini
+
 2.12.4 (2025-12-05)
 -------------------
 * Python PlanningScene API: add set_current_state() (`#3481 <https://github.com/moveit/moveit2/issues/3481>`_)

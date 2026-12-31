@@ -2,6 +2,12 @@
 Changelog for package moveit_planners_ompl
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Replace shared_ptr unique checks (backport `#3793 <https://github.com/moveit/moveit2/issues/3793>`_) (`#3890 <https://github.com/moveit/moveit2/issues/3890>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Daisuke Nishimatsu, Ladislav Škvarka, Tobias Fischer
+
 2.12.4 (2025-12-05)
 -------------------
 * Update ompl_interface with latest version of OMPL (`#2994 <https://github.com/moveit/moveit2/issues/2994>`_) (`#3600 <https://github.com/moveit/moveit2/issues/3600>`_)
