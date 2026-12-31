@@ -13,19 +13,15 @@
   <url type="bugtracker">https://github.com/moveit/moveit-resources/issues</url>
   <url type="repository">https://github.com/moveit/moveit-resources</url>
 
-  <depend>tf2_geometry_msgs</depend>
-
-  <build_depend>moveit_core</build_depend>
-  <build_depend>pluginlib</build_depend>
-  <build_depend>rclcpp</build_depend>
-  <build_depend>tf2_eigen</build_depend>
-  <build_depend>tf2_kdl</build_depend>
-  <build_depend>tf2_eigen_kdl</build_depend>
   <depend>generate_parameter_library</depend>
-  <exec_depend>moveit_core</exec_depend>
-  <exec_depend>pluginlib</exec_depend>
-  <exec_depend>rclcpp</exec_depend>
-  <exec_depend>tf2_kdl</exec_depend>
+  <depend>moveit_core</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>tf2_eigen</depend>
+  <depend>tf2_eigen_kdl</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>tf2_kdl</depend>
+
   <export>
     <moveit_core plugin="${prefix}/prbt_manipulator_moveit_ikfast_plugin_description.xml"/>
     <build_type>ament_cmake</build_type>
