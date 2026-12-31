@@ -771,5 +771,6 @@ int main(int argc, char** argv)
   rclcpp::init(argc, argv);
   int result = RUN_ALL_TESTS();
   SharedData::release();  // avoid class_loader::LibraryUnloadException
+  rclcpp::shutdown();
   return result;
 }
