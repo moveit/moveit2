@@ -88,26 +88,21 @@ def readOptionalMultilineValue(filevar):
     if not line.startswith("<<<|"):
         filevar.seek(start_pos)
         return None
-    value = ""
-    line = filevar.readline()
-    while not line.startswith("|>>>"):
-        value = value + line
-        line = filevar.readline()
-        if line == None:
-            raise Exception("Expected token |>>> missing")
-    return value
+    return readMultilineBody(filevar)
 
 
 def readRequiredMultilineValue(filevar):
     ensurePrefix(filevar.readline(), "<<<|")
-    value = ""
-    line = filevar.readline()
-    while not line.startswith("|>>>"):
-        value = value + line
-        line = filevar.readline()
-        if line == None:
-            raise Exception("Expected token |>>> missing")
-    return value
+    return readMultilineBody(filevar)
+
+
+def readMultilineBody(filevar):
+    lines = []
+    for line in iter(filevar.readline, ""):
+        if line.startswith("|>>>"):
+            return "".join(lines)
+        lines.append(line)
+    raise ValueError("Expected token |>>> missing")
 
 
 def readBenchmarkLog(dbname, filenames):
@@ -211,12 +206,15 @@ def readBenchmarkLog(dbname, filenames):
         )
         # fill in fields of all_experiments
         allExperimentsValues["totaltime"] += totaltime
-        allExperimentsValues["memorylimit"] = max(
-            allExperimentsValues["memorylimit"], totaltime
-        )
-        allExperimentsValues["timelimit"] = max(
-            allExperimentsValues["timelimit"], totaltime
-        )
+        # A single uncapped run means the aggregate has no finite cap.
+        if i == 0 or memorylimit == -1:
+            allExperimentsValues["memorylimit"] = memorylimit
+        elif allExperimentsValues["memorylimit"] != -1:
+            allExperimentsValues["memorylimit"] = max(
+                allExperimentsValues["memorylimit"], memorylimit
+            )
+        if i == 0 or timelimit > allExperimentsValues["timelimit"]:
+            allExperimentsValues["timelimit"] = timelimit
         # copy the fields of the first file to all_experiments so that they are not empty
         if i == 0:
             allExperimentsValues["version"] = version
@@ -296,6 +294,7 @@ def readBenchmarkLog(dbname, filenames):
             # read properties and add columns as necessary
             numProperties = int(logfile.readline().split()[0])
             propertyNames = ["experimentid", "plannerid"]
+            booleanColumns = []
             for j in range(numProperties):
                 field = logfile.readline().split()
                 propertyType = field[-1]
@@ -304,6 +303,8 @@ def readBenchmarkLog(dbname, filenames):
                     c.execute(
                         "ALTER TABLE runs ADD %s %s" % (propertyName, propertyType)
                     )
+                if propertyType.upper() == "BOOLEAN":
+                    booleanColumns.append(j)
                 propertyNames.append(propertyName)
             # read measurements
             insertFmtStr = (
@@ -320,6 +321,10 @@ def readBenchmarkLog(dbname, filenames):
                     None if isInvalidValue(x) else x
                     for x in logfile.readline().split("; ")[:-1]
                 ]
+                for index in booleanColumns:
+                    value = runValues[index]
+                    if value is not None and value.lower() in ("true", "false"):
+                        runValues[index] = int(value.lower() == "true")
                 values = tuple([experimentId, plannerId] + runValues)
                 c.execute(insertFmtStr, values)
                 # extract primary key of each run row so we can reference them
@@ -655,21 +660,15 @@ def saveAsMysql(dbname, mysqldump):
             mysqldump.write("DROP TABLE IF EXISTS `%s`;\n" % table)
 
     for line in conn.iterdump():
-        process = False
-        for nope in (
-            "BEGIN TRANSACTION",
-            "COMMIT",
-            "sqlite_sequence",
-            "CREATE UNIQUE INDEX",
-            "CREATE VIEW",
-        ):
-            if nope in line:
-                break
-        else:
-            process = True
-        if not process:
+        # Keep quoted data intact, including newlines and repeated spaces.
+        if line.startswith('INSERT INTO "'):
+            table, values = line[len('INSERT INTO "') :].split('"', 1)
+            if table != "sqlite_sequence":
+                mysqldump.write(f"INSERT INTO {table}{values}\n")
             continue
-        line = re.sub(r"[\n\r\t ]+", " ", line)
+        if not line.startswith("CREATE TABLE") or "sqlite_sequence" in line:
+            continue
+        line = " ".join(line.split())
         m = re.search("CREATE TABLE ([a-zA-Z0-9_]*)(.*)", line)
         if m:
             name, sub = m.groups()
@@ -678,17 +677,6 @@ def saveAsMysql(dbname, mysqldump):
             line = line % dict(name=name, sub=sub)
             # make sure we use an engine that supports foreign keys
             line = line.rstrip("\n\t ;") + " ENGINE = InnoDB;\n"
-        else:
-            m = re.search('INSERT INTO "([a-zA-Z0-9_]*)"(.*)', line)
-            if m:
-                line = "INSERT INTO %s%s\n" % m.groups()
-                line = line.replace('"', r"\"")
-                line = line.replace('"', "'")
-
-        line = re.sub(r"([^'])'t'(.)", "\\1THIS_IS_TRUE\\2", line)
-        line = line.replace("THIS_IS_TRUE", "1")
-        line = re.sub(r"([^'])'f'(.)", "\\1THIS_IS_FALSE\\2", line)
-        line = line.replace("THIS_IS_FALSE", "0")
         line = line.replace("AUTOINCREMENT", "AUTO_INCREMENT")
         mysqldump.write(line)
     mysqldump.close()
