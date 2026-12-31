@@ -190,6 +190,8 @@ MotionPlanningDisplay::MotionPlanningDisplay()
 // ******************************************************************************************
 MotionPlanningDisplay::~MotionPlanningDisplay()
 {
+  if (planning_scene_monitor_)
+    planning_scene_monitor_->clearUpdateCallbacks();
   background_process_.clearJobUpdateEvent();
   clearJobs();
 
