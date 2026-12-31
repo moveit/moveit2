@@ -1,11 +1,4 @@
-repositories:
-  # TODO(andyz): remove this once a sync containing 35b93c8 happens
-  moveit_msgs:
-    type: git
-    url: https://github.com/ros-planning/moveit_msgs.git
-    version: humble
-  # https://github.com/ros-planning/moveit_resources/pull/147
-  moveit_resources:
-    type: git
-    url: https://github.com/ros-planning/moveit_resources.git
-    version: humble
+# Humble CI builds against released apt packages only, so this file lists no source checkouts.
+# moveit_msgs and moveit_resources come from ros-humble-moveit-msgs and ros-humble-moveit-resources-*
+# (https://github.com/moveit/moveit2/issues/4115, https://github.com/moveit/moveit2/pull/4117).
+repositories: {}
