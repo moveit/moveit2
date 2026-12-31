@@ -6,6 +6,7 @@ import launch_ros
 import launch_testing
 from ament_index_python.packages import get_package_share_directory
 from moveit_configs_utils import MoveItConfigsBuilder
+from moveit_configs_utils.launch_utils import multi_threaded_component_container
 from launch_param_builder import ParameterBuilder
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
@@ -81,8 +82,7 @@ def generate_test_description():
     container = launch_ros.actions.ComposableNodeContainer(
         name="moveit_servo_demo_container",
         namespace="/",
-        package="rclcpp_components",
-        executable="component_container_mt",
+        **multi_threaded_component_container(),
         composable_node_descriptions=[
             # Example of launching Servo as a node component
             # Launching as a node component makes ROS 2 intraprocess communication more efficient.
