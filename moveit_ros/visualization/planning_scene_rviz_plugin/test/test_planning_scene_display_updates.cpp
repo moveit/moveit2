@@ -75,14 +75,11 @@ public:
   {
     std::future<void> load = std::async(std::launch::async, [this] { loadRobotModel(); });
     const auto deadline = std::chrono::steady_clock::now() + TIMEOUT;
+    // Keep serving the main loop until loadRobotModel() returns, because it waits for main-loop jobs
     while (load.wait_for(1ms) != std::future_status::ready)
-    {
-      if (std::chrono::steady_clock::now() > deadline)
-        return false;
       executeMainLoopJobs();
-    }
     load.get();
-    return true;
+    return std::chrono::steady_clock::now() <= deadline;
   }
 
   std::atomic<int> updates{ 0 };
