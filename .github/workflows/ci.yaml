@@ -159,6 +159,9 @@ jobs:
         with:
           docker: $DOCKER_IMAGE
           workdir: ${{ env.BASEDIR }}/target_ws
+          # Ignore `source` errors: this step runs in a fresh $DOCKER_IMAGE container, which can lack apt
+          # packages that rosdep installed during "Run industrial_ci" (the image is rebuilt only on push
+          # to jazzy), so lcov cannot open their headers under /opt/ros.
           lcov_capture_args: --ignore-errors=gcov,gcov,mismatch,mismatch,negative,negative,source,source
           ignore: '"*/target_ws/build/*" "*/target_ws/install/*" "*/test/*"'
       - name: Upload codecov report
