@@ -1,5 +1,7 @@
 repositories:
-  # Keep moveit_* repos here because they are released with moveit
+  # Build the moveit_* repos from their development branches on every distro. main can need
+  # changes that are not released yet, notably on Jazzy and Humble. Distro branches use apt.
+  # See doc/DISTRO_COMPAT_POLICY.md, Topic 1.
   moveit_msgs:
     type: git
     url: https://github.com/moveit/moveit_msgs.git

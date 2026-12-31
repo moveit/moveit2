@@ -20,7 +20,7 @@ MoveIt 2, the ROS 2 motion planning framework. It is a multi-package colcon repo
 The repo is meant to be checked out under `src/` of a ROS 2 colcon workspace (for example `ws/src/moveit2`). Run commands from the workspace root after sourcing `/opt/ros/$ROS_DISTRO/setup.bash`.
 
 ```bash
-# Source dependencies not in apt (moveit_msgs, moveit_resources). On Rolling, also import moveit2_rolling.repos.
+# Source dependencies that main needs newer than apt (moveit_msgs, moveit_resources). On Rolling, also import moveit2_rolling.repos.
 vcs import src < src/moveit2/moveit2.repos
 rosdep install -r --from-paths src --ignore-src --rosdistro $ROS_DISTRO -y
 
