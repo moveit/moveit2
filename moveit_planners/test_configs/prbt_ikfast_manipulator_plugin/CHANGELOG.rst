@@ -2,6 +2,11 @@
 Changelog for package moveit_resources_prbt_ikfast_manipulator_plugin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Ladislav Škvarka
+
 2.12.4 (2025-12-05)
 -------------------
 

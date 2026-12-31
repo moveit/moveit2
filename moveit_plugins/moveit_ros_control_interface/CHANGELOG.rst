@@ -2,6 +2,11 @@
 Changelog for package moveit_ros_control_interface
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix ERROR stream + check only active controllers for multiple chained controllers (`#3556 <https://github.com/moveit/moveit2/issues/3556>`_) (`#3767 <https://github.com/moveit/moveit2/issues/3767>`_)
+* Contributors: Nathan Brooks, thomaspeyrucain
+
 2.12.4 (2025-12-05)
 -------------------
 

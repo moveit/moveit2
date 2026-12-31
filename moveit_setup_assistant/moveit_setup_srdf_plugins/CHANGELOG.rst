@@ -2,6 +2,11 @@
 Changelog for package moveit_setup_srdf_plugins
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* moveit_setup_srdf_plugins: make test_srdf fail loudly instead of segfaulting (backport `#3810 <https://github.com/moveit/moveit2/issues/3810>`_) (`#3906 <https://github.com/moveit/moveit2/issues/3906>`_)
+* Contributors: Claude Opus 5 (1M context), Nathan Brooks
+
 2.12.4 (2025-12-05)
 -------------------
 

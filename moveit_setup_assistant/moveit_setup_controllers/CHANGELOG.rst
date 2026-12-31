@@ -2,6 +2,11 @@
 Changelog for package moveit_setup_controllers
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Support parallel_gripper_action_controller in Setup Assistant (`#3752 <https://github.com/moveit/moveit2/issues/3752>`_) (`#3773 <https://github.com/moveit/moveit2/issues/3773>`_)
+* Contributors: Claude Opus 4.8 (1M context), Nathan Brooks
+
 2.12.4 (2025-12-05)
 -------------------
 

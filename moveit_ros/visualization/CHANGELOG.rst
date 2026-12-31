@@ -2,6 +2,15 @@
 Changelog for package moveit_ros_visualization
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix RViz segfault when planning scene updates arrive during model reload (`#4114 <https://github.com/moveit/moveit2/issues/4114>`_) (`#4123 <https://github.com/moveit/moveit2/issues/4123>`_)
+* Include mutex header for usage of scoped_lock (backport `#3532 <https://github.com/moveit/moveit2/issues/3532>`_) (`#3920 <https://github.com/moveit/moveit2/issues/3920>`_)
+* rviz joints tab: show goal state model onFinishedExecution() (`#3886 <https://github.com/moveit/moveit2/issues/3886>`_) (`#3888 <https://github.com/moveit/moveit2/issues/3888>`_)
+* Initialize the namespace property for custom iMarkers in rviz (`#3547 <https://github.com/moveit/moveit2/issues/3547>`_) (`#3551 <https://github.com/moveit/moveit2/issues/3551>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Claude Code, Erik Holum, Felix Exner (fexner), Ladislav Škvarka, Nathan Brooks, Sebastian Castro
+
 2.12.4 (2025-12-05)
 -------------------
 

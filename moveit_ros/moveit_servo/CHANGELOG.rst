@@ -2,6 +2,16 @@
 Changelog for package moveit_servo
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* fix(moveit_servo): nit; remove an accidental duplicate unconditional wait block (backport `#4116 <https://github.com/moveit/moveit2/issues/4116>`_) (`#4118 <https://github.com/moveit/moveit2/issues/4118>`_)
+* Fix use-after-free in servo_keyboard_input demo by joining the spin thread (backport `#3850 <https://github.com/moveit/moveit2/issues/3850>`_) (`#3993 <https://github.com/moveit/moveit2/issues/3993>`_)
+* Adjust moveit_servo clock to work with fake_hardware (backport `#3529 <https://github.com/moveit/moveit2/issues/3529>`_) (`#3876 <https://github.com/moveit/moveit2/issues/3876>`_)
+* Fix Servo pose joint limit halting (backport `#3841 <https://github.com/moveit/moveit2/issues/3841>`_) (`#3879 <https://github.com/moveit/moveit2/issues/3879>`_)
+* Give the controller spawners a parameter file (`#3851 <https://github.com/moveit/moveit2/issues/3851>`_) (`#3869 <https://github.com/moveit/moveit2/issues/3869>`_)
+* De-flake servo and hybrid_planning launch fixtures (`#3809 <https://github.com/moveit/moveit2/issues/3809>`_) (`#3871 <https://github.com/moveit/moveit2/issues/3871>`_)
+* Contributors: AndyZe, Claude Opus 5, Claude Opus 5 (1M context), Isaac Saito, Maharshi Kamleshkumar Barot, Nathan Brooks, sebastian zarnack, Vincent, Zarnack
+
 2.12.4 (2025-12-05)
 -------------------
 * Fix severe warning from class loader in servo (`#3577 <https://github.com/moveit/moveit2/issues/3577>`_) (`#3598 <https://github.com/moveit/moveit2/issues/3598>`_)

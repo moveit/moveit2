@@ -2,6 +2,34 @@
 Changelog for package moveit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix RViz segfault when planning scene updates arrive during model reload (`#4114 <https://github.com/moveit/moveit2/issues/4114>`_) (`#4123 <https://github.com/moveit/moveit2/issues/4123>`_)
+* Fix exported include path in moveit_setup_assistant (backport `#3844 <https://github.com/moveit/moveit2/issues/3844>`_) (`#3877 <https://github.com/moveit/moveit2/issues/3877>`_)
+* Replace shared_ptr unique checks (backport `#3793 <https://github.com/moveit/moveit2/issues/3793>`_) (`#3890 <https://github.com/moveit/moveit2/issues/3890>`_)
+* moveit_setup_srdf_plugins: make test_srdf fail loudly instead of segfaulting (backport `#3810 <https://github.com/moveit/moveit2/issues/3810>`_) (`#3906 <https://github.com/moveit/moveit2/issues/3906>`_)
+* Fix moveit_ros_benchmarks compile fail (backport `#3593 <https://github.com/moveit/moveit2/issues/3593>`_) (`#3916 <https://github.com/moveit/moveit2/issues/3916>`_)
+* Include mutex header for usage of scoped_lock (backport `#3532 <https://github.com/moveit/moveit2/issues/3532>`_) (`#3920 <https://github.com/moveit/moveit2/issues/3920>`_)
+* Fix Trajectory template usage for `checkOvershoot` with StandardVector (backport `#3617 <https://github.com/moveit/moveit2/issues/3617>`_) (`#3924 <https://github.com/moveit/moveit2/issues/3924>`_)
+* moveit_ros_benchmarks: Drop use of C++20 and go back to just use C++17 (backport `#3509 <https://github.com/moveit/moveit2/issues/3509>`_) (`#4081 <https://github.com/moveit/moveit2/issues/4081>`_)
+* Keep setup assistant executables out of exported CMake targets (`#4103 <https://github.com/moveit/moveit2/issues/4103>`_ / `#4098 <https://github.com/moveit/moveit2/issues/4098>`_)
+* Fix PlanningSceneMonitor races that crash or hang on start and stop (`#4078 <https://github.com/moveit/moveit2/issues/4078>`_) (`#4088 <https://github.com/moveit/moveit2/issues/4088>`_)
+* Fix trajectory execution manager shutdown segfault (`#3828 <https://github.com/moveit/moveit2/issues/3828>`_) (`#4091 <https://github.com/moveit/moveit2/issues/4091>`_)
+* Give the controller spawners a parameter file (`#3851 <https://github.com/moveit/moveit2/issues/3851>`_) (`#3869 <https://github.com/moveit/moveit2/issues/3869>`_)
+* Fix FloatingJointModel::getMaximumExtent(): cover full rotation range (`#3854 <https://github.com/moveit/moveit2/issues/3854>`_)
+* Fix build errors for macOS (`#3548 <https://github.com/moveit/moveit2/issues/3548>`_)
+* Add @130s as a release maintainer (`#3949 <https://github.com/moveit/moveit2/issues/3949>`_)
+* Fix findWayPointIndicesForDurationAfterStart method when out of bounds (`#3626 <https://github.com/moveit/moveit2/issues/3626>`_) (`#3874 <https://github.com/moveit/moveit2/issues/3874>`_)
+* Fix malformed XML in cached ik kinematics (`#3599 <https://github.com/moveit/moveit2/issues/3599>`_) (`#3870 <https://github.com/moveit/moveit2/issues/3870>`_)
+* Small code-readability improvements (`#3765 <https://github.com/moveit/moveit2/issues/3765>`_) (`#3926 <https://github.com/moveit/moveit2/issues/3926>`_)
+* rviz joints tab: show goal state model onFinishedExecution() (`#3886 <https://github.com/moveit/moveit2/issues/3886>`_) (`#3888 <https://github.com/moveit/moveit2/issues/3888>`_)
+* Initialize the namespace property for custom iMarkers in rviz (`#3547 <https://github.com/moveit/moveit2/issues/3547>`_) (`#3551 <https://github.com/moveit/moveit2/issues/3551>`_)
+* Support parallel_gripper_action_controller in Setup Assistant (`#3752 <https://github.com/moveit/moveit2/issues/3752>`_) (`#3773 <https://github.com/moveit/moveit2/issues/3773>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* normalize quaternion sign for planar joint (backport `#3628 <https://github.com/moveit/moveit2/issues/3628>`_) (`#3641 <https://github.com/moveit/moveit2/issues/3641>`_)
+* Populate velocities and accelerations for multidof joint trajectories (backport `#3635 <https://github.com/moveit/moveit2/issues/3635>`_) (`#3638 <https://github.com/moveit/moveit2/issues/3638>`_)
+* Contributors: Claude Code, Claude Opus 4.8 (1M context), Claude Opus 5, Claude Opus 5 (1M context), Daisuke Nishimatsu, Dhruv Patel, Erik Holum, Ezra Brooks, Felix Exner (fexner), Gaël Écorchard, Isaac Saito, Joshua Supratman, Ladislav Škvarka, Marq Rasmussen, mini-1235, mosfet80, Nathan Brooks, Puja Chaudhury, Sebastian Castro, Silvio Traversaro, Stephanie Eng, Tobias Fischer, Victor Hugo Oliveira, Xingxin HE, ゆり
+
 2.12.4 (2025-12-05)
 -------------------
 

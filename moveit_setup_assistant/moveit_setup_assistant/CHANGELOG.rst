@@ -2,6 +2,13 @@
 Changelog for package moveit_setup_assistant
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.12.5 (2026-12-31)
+-------------------
+* Fix exported include path in moveit_setup_assistant (backport `#3844 <https://github.com/moveit/moveit2/issues/3844>`_) (`#3877 <https://github.com/moveit/moveit2/issues/3877>`_)
+* Keep setup assistant executables out of exported CMake targets (`#4103 <https://github.com/moveit/moveit2/issues/4103>`_ / `#4098 <https://github.com/moveit/moveit2/issues/4098>`_)
+* Replace all moveit.ros.org to moveit.ai (`#3674 <https://github.com/moveit/moveit2/issues/3674>`_)
+* Contributors: Ladislav Škvarka, Victor Hugo Oliveira, ゆり
+
 2.12.4 (2025-12-05)
 -------------------
 
