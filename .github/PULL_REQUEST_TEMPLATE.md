@@ -4,6 +4,7 @@ Please explain the changes you made, including a reference to the related issue 
 
 ### Checklist
 - [ ] **Required by CI**: Code is auto formatted using [clang-format](https://moveit.ai/documentation/contributing/pullrequests/)
+- [ ] Automated AI review (e.g., CodeRabbit) has approved the PR and no unresolved review comments remain ([reference](https://github.com/moveit/moveit2/blob/main/doc/pull_request.md#addressing-automated-review-comments))
 - [ ] Extend the tutorials / documentation [reference](https://github.com/moveit/moveit2_tutorials)
 - [ ] Document API changes relevant to the user in the [MIGRATION.md](https://github.com/moveit/moveit2/blob/main/MIGRATION.md) notes
 - [ ] Create tests, which fail without this PR [reference](https://moveit.picknik.ai/humble/doc/examples/tests/tests_tutorial.html)
