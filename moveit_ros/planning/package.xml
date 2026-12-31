@@ -24,10 +24,11 @@
 
   <buildtool_export_depend>eigen3_cmake_module</buildtool_export_depend>
 
+  <build_depend>eigen</build_depend>
+  <build_depend>fmt</build_depend>
+
   <depend version_gte="1.11.2">pluginlib</depend>
   <depend>ament_index_cpp</depend>
-  <depend>eigen</depend>
-  <depend>fmt</depend>
   <depend>generate_parameter_library</depend>
   <depend>message_filters</depend>
   <depend>moveit_core</depend>
@@ -44,6 +45,9 @@
   <depend>tf2_ros</depend>
   <depend>tf2</depend>
   <depend>urdf</depend>
+  <exec_depend>libfmt</exec_depend> <!-- waiting for https://github.com/ros/rosdistro/pull/56061 -->
+
+  <build_export_depend>eigen</build_export_depend>
 
   <test_depend>ament_cmake_gmock</test_depend>
   <test_depend>ament_cmake_gtest</test_depend>

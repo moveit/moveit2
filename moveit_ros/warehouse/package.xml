@@ -17,6 +17,9 @@
   <author email="isucan@google.com">Ioan Sucan</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <build_depend>fmt</build_depend>
+
   <depend>moveit_common</depend>
 
   <depend>rclcpp</depend>
@@ -25,7 +28,9 @@
   <depend>moveit_ros_planning</depend>
   <depend>tf2_eigen</depend>
   <depend>tf2_ros</depend>
-  <depend>fmt</depend>
+  <exec_depend>libfmt</exec_depend> <!-- waiting for https://github.com/ros/rosdistro/pull/56061 -->
+
+  <build_export_depend>fmt</build_export_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

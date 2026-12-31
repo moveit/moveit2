@@ -20,6 +20,8 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <build_depend>fmt</build_depend>
+
   <depend>moveit_common</depend>
   <depend>moveit_core</depend>
   <!-- GetMultiStateValidity, used by the multi-state validation capability, first shipped in 2.7.0 -->
@@ -33,9 +35,11 @@
   <depend>tf2</depend>
   <depend>tf2_geometry_msgs</depend>
   <depend>tf2_ros</depend>
-  <depend>fmt</depend>
 
+  <exec_depend>libfmt</exec_depend> <!-- waiting for https://github.com/ros/rosdistro/pull/56061 -->
   <exec_depend>moveit_kinematics</exec_depend>
+
+  <build_export_depend>fmt</build_export_depend>
 
   <test_depend>moveit_resources_fanuc_moveit_config</test_depend>
   <test_depend>ament_cmake_gtest</test_depend>
