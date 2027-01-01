@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ROS_DISTRO: [jazzy, lyrical, rolling]
+        ROS_DISTRO: [lyrical, rolling]
     permissions:
       packages: write
       contents: read
@@ -98,12 +98,27 @@ jobs:
       ros_distro: ${{ matrix.ROS_DISTRO }}
     secrets: inherit
 
+  # Built on top of moveit/moveit2:jazzy-source (published by the jazzy branch),
+  # so keep it independent of main's lyrical/rolling source builds while still
+  # running on main's weekly schedule.
+  tutorial-source-jazzy:
+    permissions:
+      packages: write
+      contents: read
+    uses: ./.github/workflows/docker.build.yaml
+    with:
+      image: moveit/moveit2:main-jazzy-tutorial-source
+      dockerfile: .docker/tutorial-source/Dockerfile
+      ros_distro: jazzy
+    secrets: inherit
+
   delete_untagged:
     runs-on: ubuntu-latest
     needs:
       - release
       - source
       - tutorial-source
+      - tutorial-source-jazzy
     steps:
       - name: Delete Untagged Images
         if: (github.event_name != 'pull_request') && (github.repository == 'moveit/moveit2')
