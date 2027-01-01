@@ -46,6 +46,7 @@
 #include <rclcpp/time.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <cassert>
+#include <iomanip>
 #include <functional>
 #include <moveit/macros/console_colors.hpp>
 #include <moveit/robot_model/aabb.hpp>
