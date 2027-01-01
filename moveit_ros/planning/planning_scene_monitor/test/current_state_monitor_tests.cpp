@@ -187,11 +187,10 @@ TEST(CurrentStateMonitorTests, WaitForCompleteStateWaits)
   auto mock_middleware_handle = std::make_unique<MockMiddlewareHandle>();
 
   auto nanoseconds_slept = std::chrono::nanoseconds(0);
-  ON_CALL(*mock_middleware_handle, sleepFor)
-      .WillByDefault(testing::Invoke([&](const std::chrono::nanoseconds& nanoseconds) {
-        nanoseconds_slept += nanoseconds;
-        return true;
-      }));
+  ON_CALL(*mock_middleware_handle, sleepFor).WillByDefault([&](const std::chrono::nanoseconds& nanoseconds) {
+    nanoseconds_slept += nanoseconds;
+    return true;
+  });
 
   // GIVEN a CurrentStateMonitor
   planning_scene_monitor::CurrentStateMonitor current_state_monitor{

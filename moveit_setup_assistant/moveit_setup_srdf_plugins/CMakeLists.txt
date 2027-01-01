@@ -10,6 +10,8 @@ find_package(ament_cmake_ros REQUIRED)
 # Find Qt version matching the one used by rviz
 moveit_find_qt_for_rviz()
 find_package(moveit_setup_framework REQUIRED)
+find_package(moveit_ros_planning REQUIRED)
+find_package(moveit_ros_occupancy_map_monitor REQUIRED)
 find_package(pluginlib REQUIRED)
 
 set(CMAKE_AUTOMOC ON)
@@ -50,9 +52,8 @@ target_include_directories(
   moveit_setup_srdf_plugins
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
          $<INSTALL_INTERFACE:include/moveit_setup_srdf_plugins>)
-target_link_libraries(
-  moveit_setup_srdf_plugins moveit_setup_framework::moveit_setup_framework
-  pluginlib::pluginlib)
+target_link_libraries(moveit_setup_srdf_plugins
+                      moveit_setup_framework::moveit_setup_framework)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

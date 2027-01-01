@@ -43,7 +43,6 @@ from std_srvs.srv import Trigger
 from dataclasses import dataclass
 from moveit.servo_client.teleop import TeleopDevice
 
-
 ###############################################################################
 # DualShock4 Device Mappings
 ###############################################################################

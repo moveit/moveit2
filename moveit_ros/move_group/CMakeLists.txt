@@ -40,17 +40,12 @@ set_target_properties(moveit_move_group_capabilities_base
                       PROPERTIES VERSION "${moveit_ros_move_group_VERSION}")
 target_link_libraries(
   moveit_move_group_capabilities_base
-  fmt::fmt
+  # fmt::fmt
   moveit_core::moveit_core
   moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  moveit_ros_planning::moveit_ros_planning
+  ${moveit_ros_planning_TARGETS}
   pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_action::rclcpp_action
-  ${std_srvs_TARGETS}
-  tf2::tf2
-  tf2_geometry_msgs::tf2_geometry_msgs
-  tf2_ros::tf2_ros)
+  ${std_srvs_TARGETS})
 
 add_library(
   moveit_move_group_default_capabilities SHARED
@@ -76,53 +71,17 @@ target_include_directories(
 set_target_properties(moveit_move_group_default_capabilities
                       PROPERTIES VERSION "${moveit_ros_move_group_VERSION}")
 target_link_libraries(
-  moveit_move_group_default_capabilities
-  moveit_move_group_capabilities_base
-  fmt::fmt
-  moveit_core::moveit_core
-  moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  moveit_ros_planning::moveit_ros_planning
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_action::rclcpp_action
-  ${std_srvs_TARGETS}
-  tf2::tf2
-  tf2_geometry_msgs::tf2_geometry_msgs
-  tf2_ros::tf2_ros)
+  moveit_move_group_default_capabilities moveit_move_group_capabilities_base
+  ${moveit_ros_planning_TARGETS})
 
 add_executable(move_group src/move_group.cpp)
 target_include_directories(move_group PUBLIC include)
-target_link_libraries(
-  move_group
-  moveit_move_group_capabilities_base
-  fmt::fmt
-  moveit_core::moveit_core
-  moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  moveit_ros_planning::moveit_ros_planning
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_action::rclcpp_action
-  ${std_srvs_TARGETS}
-  tf2::tf2
-  tf2_geometry_msgs::tf2_geometry_msgs
-  tf2_ros::tf2_ros
-  Boost::headers)
+target_link_libraries(move_group moveit_move_group_capabilities_base
+                      ${std_srvs_TARGETS})
 
 add_executable(list_move_group_capabilities src/list_capabilities.cpp)
-target_link_libraries(
-  list_move_group_capabilities
-  moveit_move_group_capabilities_base
-  fmt::fmt
-  moveit_core::moveit_core
-  moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  moveit_ros_planning::moveit_ros_planning
-  pluginlib::pluginlib
-  rclcpp::rclcpp
-  rclcpp_action::rclcpp_action
-  ${std_srvs_TARGETS}
-  tf2::tf2
-  tf2_geometry_msgs::tf2_geometry_msgs
-  tf2_ros::tf2_ros)
+target_link_libraries(list_move_group_capabilities
+                      moveit_move_group_capabilities_base)
 
 install(TARGETS move_group list_move_group_capabilities
         RUNTIME DESTINATION lib/moveit_ros_move_group)
@@ -166,5 +125,5 @@ if(BUILD_TESTING)
 endif()
 
 ament_export_targets(moveit_ros_move_groupTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(std_srvs)
 ament_package(CONFIG_EXTRAS ConfigExtras.cmake)

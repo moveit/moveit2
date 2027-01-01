@@ -81,17 +81,6 @@ set(THIS_PACKAGE_LIBRARIES
     moveit_pointcloud_octomap_updater_core
     moveit_semantic_world)
 
-set(THIS_PACKAGE_INCLUDE_DEPENDS
-    image_transport
-    moveit_core
-    moveit_msgs
-    moveit_ros_occupancy_map_monitor
-    object_recognition_msgs
-    rclcpp
-    sensor_msgs
-    tf2_geometry_msgs
-    Eigen3)
-
 include_directories(${THIS_PACKAGE_INCLUDE_DIRS})
 include_directories(
   SYSTEM ${Boost_INCLUDE_DIRS} ${EIGEN3_INCLUDE_DIRS} ${OpenCV_INCLUDE_DIRS}
@@ -122,7 +111,6 @@ install(
   DESTINATION include/moveit_ros_perception)
 
 ament_export_targets(moveit_ros_perceptionTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 pluginlib_export_plugin_description_file(
   moveit_ros_occupancy_map_monitor

@@ -50,9 +50,8 @@ if(BUILD_TESTING)
 
   ament_add_gtest_executable(planning_scene_monitor_test
                              test/planning_scene_monitor_test.cpp)
-  target_link_libraries(
-    planning_scene_monitor_test moveit_planning_scene_monitor
-    moveit_core::moveit_core rclcpp::rclcpp ${moveit_msgs_TARGETS})
+  target_link_libraries(planning_scene_monitor_test
+                        moveit_planning_scene_monitor)
 
   add_ros_test(test/launch/planning_scene_monitor.test.py TIMEOUT 30 ARGS
                "test_binary_dir:=${CMAKE_CURRENT_BINARY_DIR}")

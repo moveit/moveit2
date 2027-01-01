@@ -38,16 +38,8 @@ set_target_properties(collision_detector_bullet_plugin
 target_include_directories(collision_detector_bullet_plugin SYSTEM
                            PUBLIC ${BULLET_INCLUDE_DIRS})
 target_link_libraries(
-  collision_detector_bullet_plugin
-  moveit_collision_detection_bullet
-  moveit_planning_scene
-  moveit_utils
-  ${BULLET_LIBRARIES}
-  rclcpp::rclcpp
-  urdf::urdf
-  ${visualization_msgs_TARGETS}
-  pluginlib::pluginlib
-  ${octomap_msgs_TARGETS})
+  collision_detector_bullet_plugin moveit_collision_detection_bullet
+  ${BULLET_LIBRARIES} moveit_planning_scene)
 
 install(DIRECTORY include/ DESTINATION include/moveit_core)
 install(

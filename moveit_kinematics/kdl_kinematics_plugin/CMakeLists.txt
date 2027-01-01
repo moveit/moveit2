@@ -7,17 +7,9 @@ add_library(moveit_kdl_kinematics_plugin SHARED
             src/kdl_kinematics_plugin.cpp src/chainiksolver_vel_mimic_svd.cpp)
 
 target_link_libraries(
-  moveit_kdl_kinematics_plugin
-  kdl_kinematics_parameters
-  rclcpp::rclcpp
-  ${random_numbers_LIBRARIES}
-  pluginlib::pluginlib
-  moveit_core::moveit_core
-  ${moveit_msgs_TARGETS}
-  ${orocos_kdl_LIBRARIES}
-  kdl_parser::kdl_parser
-  tf2_kdl::tf2_kdl
-  Eigen3::Eigen)
+  moveit_kdl_kinematics_plugin kdl_kinematics_parameters
+  ${random_numbers_LIBRARIES} moveit_core::moveit_core ${moveit_msgs_TARGETS}
+  tf2_kdl::tf2_kdl)
 target_include_directories(moveit_kdl_kinematics_plugin
                            PUBLIC ${random_numbers_INCLUDE_DIRS})
 

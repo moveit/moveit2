@@ -12,7 +12,6 @@ target_link_libraries(
   moveit_planning_scene_monitor
   moveit_core::moveit_core
   moveit_ros_occupancy_map_monitor::moveit_ros_occupancy_map_monitor
-  rclcpp::rclcpp
   pluginlib::pluginlib
   ${std_msgs_TARGETS}
   ${sensor_msgs_TARGETS}

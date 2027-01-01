@@ -79,9 +79,7 @@ set(THIS_PACKAGE_INCLUDE_DEPENDS
     tf2_geometry_msgs
     tf2_msgs
     tf2_ros
-    urdf
-    # moveit_ros_perception
-)
+    urdf)
 
 include_directories(${THIS_PACKAGE_INCLUDE_DIRS})
 include_directories(SYSTEM ${EIGEN3_INCLUDE_DIRS})
@@ -127,7 +125,8 @@ install(
   DESTINATION include/moveit_ros_planning)
 
 ament_export_targets(moveit_ros_planningTargets HAS_LIBRARY_TARGET)
-ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_export_dependencies(moveit_ros_occupancy_map_monitor rclcpp_lifecycle
+                          moveit_core) # ${THIS_PACKAGE_INCLUDE_DEPENDS})
 
 rclcpp_components_register_node(
   srdf_publisher_node PLUGIN "moveit_ros_planning::SrdfPublisher" EXECUTABLE

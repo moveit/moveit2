@@ -50,6 +50,7 @@ target_link_libraries(
   fmt::fmt
   Boost::headers
   moveit_core::moveit_core
+  moveit_core::moveit_planning_scene
   rclcpp::rclcpp
   warehouse_ros::warehouse_ros
   moveit_ros_planning::moveit_ros_planning

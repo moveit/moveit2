@@ -7,14 +7,8 @@ generate_parameter_library(
   src/kinematics_parameters.yaml # path to input yaml file
 )
 
-target_link_libraries(
-  moveit_kinematics_plugin_loader
-  moveit_rdf_loader
-  kinematics_parameters
-  rclcpp::rclcpp
-  urdf::urdf
-  pluginlib::pluginlib
-  moveit_core::moveit_core)
+target_link_libraries(moveit_kinematics_plugin_loader moveit_rdf_loader
+                      kinematics_parameters)
 
 install(
   TARGETS kinematics_parameters
