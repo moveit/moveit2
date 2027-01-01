@@ -63,6 +63,10 @@ if(BUILD_TESTING)
                   "${APPEND_LIBRARY_DIRS}")
   target_link_libraries(test_all_valid moveit_collision_detection
                         moveit_robot_model)
+
+  ament_add_gtest(test_acm test/test_acm.cpp APPEND_LIBRARY_DIRS
+                  "${APPEND_LIBRARY_DIRS}")
+  target_link_libraries(test_acm moveit_collision_detection)
 endif()
 
 install(DIRECTORY include/ DESTINATION include/moveit_core)

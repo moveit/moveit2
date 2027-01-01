@@ -386,7 +386,7 @@ void AllowedCollisionMatrix::getAllEntryNames(std::vector<std::string>& names) c
   for (const auto& item : default_entries_)
   {
     auto it = std::lower_bound(names.begin(), names.end(), item.first);
-    if (it != names.end() && *it != item.first)
+    if (it == names.end() || *it != item.first)
       names.insert(it, item.first);
   }
 }
