@@ -286,11 +286,41 @@ bool OccupancyMapMonitor::getShapeTransformCache(std::size_t index, const std::s
   }
 }
 
+namespace
+{
+// Reject map paths that could escape the intended directory: absolute paths and any ".." component.
+bool isUnsafeMapPath(const std::string& filename)
+{
+  if (filename.empty() || filename.front() == '/')
+    return true;
+  std::string::size_type start = 0;
+  while (true)
+  {
+    const std::string::size_type slash = filename.find('/', start);
+    const std::string component =
+        filename.substr(start, slash == std::string::npos ? std::string::npos : slash - start);
+    if (component == "..")
+      return true;
+    if (slash == std::string::npos)
+      break;
+    start = slash + 1;
+  }
+  return false;
+}
+}  // namespace
+
 bool OccupancyMapMonitor::saveMapCallback(const std::shared_ptr<rmw_request_id_t>& /* unused */,
                                           const std::shared_ptr<moveit_msgs::srv::SaveMap::Request>& request,
                                           const std::shared_ptr<moveit_msgs::srv::SaveMap::Response>& response)
 {
   RCLCPP_INFO(logger_, "Writing map to %s", request->filename.c_str());
+  if (isUnsafeMapPath(request->filename))
+  {
+    RCLCPP_ERROR(logger_, "Refusing to write map to unsafe path '%s' (absolute paths and '..' are not allowed)",
+                 request->filename.c_str());
+    response->success = false;
+    return true;
+  }
   tree_->lockRead();
   try
   {
@@ -309,6 +339,14 @@ bool OccupancyMapMonitor::loadMapCallback(const std::shared_ptr<rmw_request_id_t
                                           const std::shared_ptr<moveit_msgs::srv::LoadMap::Response>& response)
 {
   RCLCPP_INFO(logger_, "Reading map from %s", request->filename.c_str());
+
+  if (isUnsafeMapPath(request->filename))
+  {
+    RCLCPP_ERROR(logger_, "Refusing to read map from unsafe path '%s' (absolute paths and '..' are not allowed)",
+                 request->filename.c_str());
+    response->success = false;
+    return true;
+  }
 
   /* load the octree from disk */
   tree_->lockWrite();
