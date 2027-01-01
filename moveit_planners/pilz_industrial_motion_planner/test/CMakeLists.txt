@@ -5,8 +5,6 @@ find_package(moveit_resources_prbt_support REQUIRED)
 find_package(moveit_resources_prbt_moveit_config REQUIRED)
 find_package(Boost CONFIG REQUIRED thread)
 
-find_package(${PROJECT_NAME}_testutils REQUIRED)
-
 # Add test directory as include directory
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
