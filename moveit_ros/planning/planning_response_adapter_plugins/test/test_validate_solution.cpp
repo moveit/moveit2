@@ -259,6 +259,11 @@ TEST_F(ValidateSolutionTest, DisabledContactPublisherStillRejectsCollision)
 {
   auto options = rclcpp::NodeOptions().parameter_overrides({ rclcpp::Parameter("display_contacts_topic", "") });
   auto node = std::make_shared<rclcpp::Node>("adapter_disabled", "/moveit_validate_solution_disabled_test", options);
+  subscriber_ = listener_->create_subscription<MarkerArray>(
+      std::string(node->get_namespace()) + "/display_contacts", rclcpp::SystemDefaultsQoS(),
+      [this](const MarkerArray::SharedPtr msg) { received_.push_back(*msg); });
+  ASSERT_TRUE(waitFor([&node] { return node->count_subscribers("display_contacts") == 1; }, 5s))
+      << "Disabled adapter's contact subscriber did not discover the target topic";
   auto adapter = loader_->createInstance<planning_interface::PlanningResponseAdapter>(
       "default_planning_response_adapters::ValidateSolution");
   adapter->initialize(node, "");
