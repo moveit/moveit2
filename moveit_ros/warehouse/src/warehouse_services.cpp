@@ -50,6 +50,8 @@
 #include <rclcpp/utilities.hpp>
 #include <moveit/utils/logger.hpp>
 
+#include <regex>
+
 namespace
 {
 rclcpp::Logger getLogger()
@@ -77,13 +79,23 @@ bool listStates(const std::shared_ptr<moveit_msgs::srv::ListRobotStatesInWarehou
                 const std::shared_ptr<moveit_msgs::srv::ListRobotStatesInWarehouse::Response>& response,
                 moveit_warehouse::RobotStateStorage& rs)
 {
-  if (request->regex.empty())
+  try
   {
-    rs.getKnownRobotStates(response->states, request->robot);
+    if (request->regex.empty())
+    {
+      rs.getKnownRobotStates(response->states, request->robot);
+    }
+    else
+    {
+      rs.getKnownRobotStates(request->regex, response->states, request->robot);
+    }
   }
-  else
+  catch (const std::regex_error& ex)
   {
-    rs.getKnownRobotStates(request->regex, response->states, request->robot);
+    // A malformed regex in the (untrusted) service request must not terminate the node.
+    RCLCPP_ERROR_STREAM(getLogger(), "Invalid regex '" << request->regex << "': " << ex.what());
+    response->states.clear();
+    return false;
   }
   return true;
 }
