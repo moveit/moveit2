@@ -347,7 +347,7 @@ class MoveItConfigsBuilder(ParameterBuilder):
         # Find the most likely controller params as needed
         if file_path is None:
             config_folder = self._package_path / self.__config_dir_path
-            controller_pattern = re.compile("^(.*)_controllers.yaml$")
+            controller_pattern = re.compile(r"^(.+)_controllers\.yaml$")
             possible_names = get_pattern_matches(config_folder, controller_pattern)
             if not possible_names:
                 # Warn the user instead of raising exception
@@ -441,7 +441,7 @@ class MoveItConfigsBuilder(ParameterBuilder):
 
         # If no pipelines are specified, search by filename
         if pipelines is None:
-            planning_pattern = re.compile("^(.*)_planning.yaml$")
+            planning_pattern = re.compile(r"^(.+)_planning\.yaml$")
             pipelines = get_pattern_matches(config_folder, planning_pattern)
             if load_all:
                 for pipeline in get_pattern_matches(default_folder, planning_pattern):
