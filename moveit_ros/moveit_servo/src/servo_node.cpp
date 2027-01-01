@@ -45,6 +45,7 @@
 #include <realtime_tools/thread_priority.hpp>
 #endif
 
+#include <algorithm>
 #include <moveit/utils/logger.hpp>
 #include <moveit_servo/servo_node.hpp>
 
@@ -61,6 +62,43 @@ rclcpp::Time convertClockType(const rclcpp::Time& time, rcl_clock_type_t new_clo
     return rclcpp::Time(time.nanoseconds(), new_clock_type);
   }
   return time;
+}
+
+// A command's age is measured from the earlier of its header stamp and its receipt time, so a stamp
+// ahead of this node's clock (e.g. sender clock skew) cannot keep a command active past the timeout.
+bool isCommandStale(const rclcpp::Time& now, const builtin_interfaces::msg::Time& stamp,
+                    const rclcpp::Time& receipt_time, double timeout)
+{
+  // Interpret the stamp on the receipt time's clock, so both are compared on the same clock source
+  const rclcpp::Time stamp_time(stamp, receipt_time.get_clock_type());
+  const int64_t effective_stamp_ns = std::min(stamp_time.nanoseconds(), receipt_time.nanoseconds());
+  return (now.nanoseconds() - effective_stamp_ns) >= rclcpp::Duration::from_seconds(timeout).nanoseconds();
+}
+
+// rclcpp::Time cannot represent negative stamps (its constructor throws), so such commands are ignored
+bool hasNegativeStamp(const rclcpp::Node::SharedPtr& node, const builtin_interfaces::msg::Time& stamp)
+{
+  if (stamp.sec < 0)
+  {
+    RCLCPP_WARN_THROTTLE(node->get_logger(), *node->get_clock(), 5000,
+                         "Ignoring command with negative header stamp (sec = %d).", stamp.sec);
+    return true;
+  }
+  return false;
+}
+
+void warnIfStampAhead(const rclcpp::Node::SharedPtr& node, const builtin_interfaces::msg::Time& stamp,
+                      const rclcpp::Time& receipt_time, double timeout)
+{
+  const rclcpp::Time stamp_time(stamp, receipt_time.get_clock_type());
+  const double ahead_s = static_cast<double>(stamp_time.nanoseconds() - receipt_time.nanoseconds()) * 1e-9;
+  if (ahead_s > timeout)
+  {
+    RCLCPP_WARN_THROTTLE(node->get_logger(), *node->get_clock(), 5000,
+                         "Command stamp is %.3f s ahead of this node's clock; using receipt time to expire it. "
+                         "Check clock synchronization with the command publisher.",
+                         ahead_s);
+  }
 }
 }  // namespace
 
@@ -210,19 +248,46 @@ void ServoNode::switchCommandType(const std::shared_ptr<moveit_msgs::srv::ServoC
 
 void ServoNode::jointJogCallback(const control_msgs::msg::JointJog::ConstSharedPtr& msg)
 {
+  if (hasNegativeStamp(node_, msg->header.stamp))
+  {
+    return;
+  }
+  const rclcpp::Time receipt_time = node_->now();
+  warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
+  // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
+  const std::lock_guard<std::mutex> lock_guard(lock_);
   latest_joint_jog_ = *msg;
+  latest_joint_jog_receipt_time_ = receipt_time;
   new_joint_jog_msg_ = true;
 }
 
 void ServoNode::twistCallback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr& msg)
 {
+  if (hasNegativeStamp(node_, msg->header.stamp))
+  {
+    return;
+  }
+  const rclcpp::Time receipt_time = node_->now();
+  warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
+  // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
+  const std::lock_guard<std::mutex> lock_guard(lock_);
   latest_twist_ = *msg;
+  latest_twist_receipt_time_ = receipt_time;
   new_twist_msg_ = true;
 }
 
 void ServoNode::poseCallback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr& msg)
 {
+  if (hasNegativeStamp(node_, msg->header.stamp))
+  {
+    return;
+  }
+  const rclcpp::Time receipt_time = node_->now();
+  warnIfStampAhead(node_, msg->header.stamp, receipt_time, servo_params_.incoming_command_timeout);
+  // Update the message, its receipt time and the flag together, so servoLoop never sees a mix of old and new
+  const std::lock_guard<std::mutex> lock_guard(lock_);
   latest_pose_ = *msg;
+  latest_pose_receipt_time_ = receipt_time;
   new_pose_msg_ = true;
 }
 
@@ -238,8 +303,8 @@ std::optional<KinematicState> ServoNode::processJointJogCommand(const moveit::co
     latest_joint_jog_.displacements.clear();  // Only warn once per message.
   }
 
-  const bool command_stale = (node_->now() - latest_joint_jog_.header.stamp) >=
-                             rclcpp::Duration::from_seconds(servo_params_.incoming_command_timeout);
+  const bool command_stale = isCommandStale(node_->now(), latest_joint_jog_.header.stamp,
+                                            latest_joint_jog_receipt_time_, servo_params_.incoming_command_timeout);
   if (!command_stale)
   {
     JointJogCommand command{ latest_joint_jog_.joint_names, latest_joint_jog_.velocities };
@@ -272,8 +337,8 @@ std::optional<KinematicState> ServoNode::processTwistCommand(const moveit::core:
   // Reject any other command types that had arrived simultaneously.
   new_joint_jog_msg_ = new_pose_msg_ = false;
 
-  const bool command_stale = (node_->now() - latest_twist_.header.stamp) >=
-                             rclcpp::Duration::from_seconds(servo_params_.incoming_command_timeout);
+  const bool command_stale = isCommandStale(node_->now(), latest_twist_.header.stamp, latest_twist_receipt_time_,
+                                            servo_params_.incoming_command_timeout);
   if (!command_stale)
   {
     const Eigen::Vector<double, 6> velocities{ latest_twist_.twist.linear.x,  latest_twist_.twist.linear.y,
@@ -308,8 +373,8 @@ std::optional<KinematicState> ServoNode::processPoseCommand(const moveit::core::
   // Reject any other command types that had arrived simultaneously.
   new_joint_jog_msg_ = new_twist_msg_ = false;
 
-  const bool command_stale = (node_->now() - latest_pose_.header.stamp) >=
-                             rclcpp::Duration::from_seconds(servo_params_.incoming_command_timeout);
+  const bool command_stale = isCommandStale(node_->now(), latest_pose_.header.stamp, latest_pose_receipt_time_,
+                                            servo_params_.incoming_command_timeout);
   if (!command_stale)
   {
     const PoseCommand command = poseFromPoseStamped(latest_pose_);

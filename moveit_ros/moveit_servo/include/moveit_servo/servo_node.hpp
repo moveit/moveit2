@@ -114,6 +114,8 @@ private:
   control_msgs::msg::JointJog latest_joint_jog_;
   geometry_msgs::msg::TwistStamped latest_twist_;
   geometry_msgs::msg::PoseStamped latest_pose_;
+  // Receipt times bound command age when a header stamp is ahead of this node's clock
+  rclcpp::Time latest_joint_jog_receipt_time_, latest_twist_receipt_time_, latest_pose_receipt_time_;
   rclcpp::Subscription<control_msgs::msg::JointJog>::SharedPtr joint_jog_subscriber_;
   rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr twist_subscriber_;
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr pose_subscriber_;
