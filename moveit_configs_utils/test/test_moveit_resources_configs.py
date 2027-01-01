@@ -1,3 +1,5 @@
+import pytest
+
 from moveit_configs_utils import MoveItConfigsBuilder
 
 
@@ -21,3 +23,9 @@ def test_panda_with_gripper_config():
         assert moveit_config.to_dict()
     except RuntimeError as e:
         assert False, f"moveit_resources_panda gripper config failed to build: {e}"
+
+
+def test_empty_planning_pipelines():
+    builder = MoveItConfigsBuilder("moveit_resources_panda")
+    with pytest.raises(RuntimeError, match="No planning pipelines"):
+        builder.planning_pipelines(pipelines=[])
