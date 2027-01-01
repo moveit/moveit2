@@ -37,7 +37,9 @@
 */
 
 #include <gtest/gtest.h>
+#include <moveit_msgs/action/move_group.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp_action/rclcpp_action.hpp>
 
 #include "parameter_name_list.hpp"
 
@@ -90,6 +92,38 @@ TEST_F(MoveGroupFixture, testParamAPI)
                    param_name.c_str());
     }
     EXPECT_TRUE(param_exists);
+  }
+}
+
+TEST_F(MoveGroupFixture, unknownPipelineReturnsFailure)
+{
+  using namespace std::chrono_literals;
+  using MoveGroup = moveit_msgs::action::MoveGroup;
+  auto client = rclcpp_action::create_client<MoveGroup>(test_node_, "move_action");
+  ASSERT_TRUE(client->wait_for_action_server(10s));
+
+  MoveGroup::Goal goal;
+  goal.request.group_name = "panda_arm";
+  goal.request.pipeline_id = "missing_pipeline";
+  // Avoid the plan-and-execute shortcut for an already satisfied goal.
+  auto& joint = goal.request.goal_constraints.emplace_back().joint_constraints.emplace_back();
+  joint.joint_name = "panda_joint1";
+  joint.position = 0.2;
+  joint.tolerance_above = joint.tolerance_below = 0.001;
+  joint.weight = 1.0;
+
+  for (bool plan_only : { true, false })
+  {
+    SCOPED_TRACE(testing::Message() << "plan_only=" << plan_only);
+    goal.planning_options.plan_only = plan_only;
+    auto handle = client->async_send_goal(goal);
+    ASSERT_EQ(rclcpp::spin_until_future_complete(test_node_, handle, 5s), rclcpp::FutureReturnCode::SUCCESS);
+    ASSERT_NE(handle.get(), nullptr);
+    auto result = client->async_get_result(handle.get());
+    ASSERT_EQ(rclcpp::spin_until_future_complete(test_node_, result, 5s), rclcpp::FutureReturnCode::SUCCESS);
+    EXPECT_EQ(result.get().code, rclcpp_action::ResultCode::ABORTED);
+    ASSERT_NE(result.get().result, nullptr);
+    EXPECT_EQ(result.get().result->error_code.val, moveit_msgs::msg::MoveItErrorCodes::FAILURE);
   }
 }
 

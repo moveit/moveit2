@@ -246,7 +246,7 @@ bool MoveGroupMoveAction::planUsingPlanningPipeline(const planning_interface::Mo
   const planning_pipeline::PlanningPipelinePtr planning_pipeline = resolvePlanningPipeline(req.pipeline_id);
   if (!planning_pipeline)
   {
-    res.error_code.val = moveit_msgs::msg::MoveItErrorCodes::FAILURE;
+    plan.error_code.val = moveit_msgs::msg::MoveItErrorCodes::FAILURE;
     return solved;
   }
 
