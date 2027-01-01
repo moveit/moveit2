@@ -321,43 +321,52 @@ void PointCloudOctomapUpdater::cloudMsgCallback(const sensor_msgs::msg::PointClo
     for (unsigned int row = 0; row < cloud_msg->height; row += point_subsample_)
     {
       unsigned int row_c = row * cloud_msg->width;
-      sensor_msgs::PointCloud2ConstIterator<float> pt_iter(*cloud_msg, "x");
-      // set iterator to point at start of the current row
-      pt_iter += row_c;
+      // y and z are not necessarily stored right after x, so read each field through its own iterator
+      sensor_msgs::PointCloud2ConstIterator<float> iter_x(*cloud_msg, "x");
+      sensor_msgs::PointCloud2ConstIterator<float> iter_y(*cloud_msg, "y");
+      sensor_msgs::PointCloud2ConstIterator<float> iter_z(*cloud_msg, "z");
+      // set iterators to point at start of the current row
+      iter_x += row_c;
+      iter_y += row_c;
+      iter_z += row_c;
 
-      for (unsigned int col = 0; col < cloud_msg->width; col += point_subsample_, pt_iter += point_subsample_)
+      for (unsigned int col = 0; col < cloud_msg->width;
+           col += point_subsample_, iter_x += point_subsample_, iter_y += point_subsample_, iter_z += point_subsample_)
       {
         // if (mask_[row_c + col] == point_containment_filter::ShapeMask::CLIP)
         //  continue;
 
+        const float x = *iter_x;
+        const float y = *iter_y;
+        const float z = *iter_z;
+
         /* check for NaN */
-        if (!std::isnan(pt_iter[0]) && !std::isnan(pt_iter[1]) && !std::isnan(pt_iter[2]))
+        if (!std::isnan(x) && !std::isnan(y) && !std::isnan(z))
         {
           /* occupied cell at ray endpoint if ray is shorter than max range and this point
              isn't on a part of the robot*/
           if (mask_[row_c + col] == point_containment_filter::ShapeMask::INSIDE)
           {
             // transform to map frame
-            tf2::Vector3 point_tf = map_h_sensor * tf2::Vector3(pt_iter[0], pt_iter[1], pt_iter[2]);
+            tf2::Vector3 point_tf = map_h_sensor * tf2::Vector3(x, y, z);
             model_cells.insert(tree_->coordToKey(point_tf.getX(), point_tf.getY(), point_tf.getZ()));
           }
           else if (mask_[row_c + col] == point_containment_filter::ShapeMask::CLIP)
           {
-            tf2::Vector3 clipped_point_tf =
-                map_h_sensor * (tf2::Vector3(pt_iter[0], pt_iter[1], pt_iter[2]).normalize() * max_range_);
+            tf2::Vector3 clipped_point_tf = map_h_sensor * (tf2::Vector3(x, y, z).normalize() * max_range_);
             clip_cells.insert(
                 tree_->coordToKey(clipped_point_tf.getX(), clipped_point_tf.getY(), clipped_point_tf.getZ()));
           }
           else
           {
-            tf2::Vector3 point_tf = map_h_sensor * tf2::Vector3(pt_iter[0], pt_iter[1], pt_iter[2]);
+            tf2::Vector3 point_tf = map_h_sensor * tf2::Vector3(x, y, z);
             occupied_cells.insert(tree_->coordToKey(point_tf.getX(), point_tf.getY(), point_tf.getZ()));
             // build list of valid points if we want to publish them
             if (filtered_cloud)
             {
-              **iter_filtered_x = pt_iter[0];
-              **iter_filtered_y = pt_iter[1];
-              **iter_filtered_z = pt_iter[2];
+              **iter_filtered_x = x;
+              **iter_filtered_y = y;
+              **iter_filtered_z = z;
               ++filtered_cloud_size;
               ++*iter_filtered_x;
               ++*iter_filtered_y;
