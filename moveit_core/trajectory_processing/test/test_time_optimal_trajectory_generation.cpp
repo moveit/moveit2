@@ -143,6 +143,20 @@ TEST(time_optimal_trajectory_generation, PathSegmentCacheSupportsConcurrentQueri
   EXPECT_TRUE(matches);
 }
 
+TEST(time_optimal_trajectory_generation, VelocityWithinIntegrationStep)
+{
+  const auto path = Path::create({ Eigen::Vector2d(0, 0), Eigen::Vector2d(2, 0) });
+  ASSERT_TRUE(path.has_value());
+  const auto trajectory =
+      Trajectory::create(*path, Eigen::Vector2d::Constant(2.0), Eigen::Vector2d::Constant(0.5), 0.01);
+  ASSERT_TRUE(trajectory.has_value());
+
+  // Starting from rest, the straight path accelerates at 0.5 rad/s^2.
+  for (double time : { 0.0, 0.005, 0.125 })
+    EXPECT_NEAR(trajectory->getVelocity(time)[0], 0.5 * time, 1e-9);
+  EXPECT_NEAR(trajectory->getVelocity(trajectory->getDuration() + 0.01)[0], 0.0, 1e-9);
+}
+
 TEST(time_optimal_trajectory_generation, test1)
 {
   Eigen::VectorXd waypoint(4);
