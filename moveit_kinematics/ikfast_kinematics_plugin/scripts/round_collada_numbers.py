@@ -80,8 +80,14 @@ if __name__ == "__main__":
     print("\nCollada Number Rounder")
     print("Rounding numbers to", decimal_places, "decimal places\n")
 
-    namespace = "http://www.collada.org/2008/03/COLLADASchema"
     dom = etree.parse(input_file)
+    root_name = etree.QName(dom.getroot())
+    namespace = root_name.namespace
+    if root_name.localname != "COLLADA" or namespace not in (
+        "http://www.collada.org/2005/11/COLLADASchema",
+        "http://www.collada.org/2008/03/COLLADASchema",
+    ):
+        sys.exit("Expected a COLLADA 1.4 or 1.5 document")
 
     # find elements of particular name
     elements = dom.xpath("//ns:translate", namespaces={"ns": namespace})
