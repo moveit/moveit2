@@ -472,18 +472,21 @@ void CollisionEnvFCL::notifyObjectChange(const ObjectConstPtr& obj, World::Actio
       return;
     }
 
-    for (std::size_t i = 0; i < it->second.collision_objects_.size(); ++i)
-    {
-      it->second.collision_objects_[i]->setTransform(transform2fcl(obj->global_shape_poses_[i]));
-
-      // compute AABB, order matters
-      it->second.collision_geometry_[i]->collision_geometry_->computeLocalAABB();
-      it->second.collision_objects_[i]->computeAABB();
-    }
-
     // update AABB in the FCL broadphase manager tree
     // see https://github.com/moveit/moveit/pull/3601 for benchmarks
     it->second.unregisterFrom(manager_.get());
+    for (std::size_t i = 0; i < it->second.collision_objects_.size(); ++i)
+    {
+      // The collision objects are shared with copies of this environment (e.g. of a parent or child planning scene),
+      // so move a copy of the object instead of modifying the shared one. The collision geometry is still reused.
+      auto moved_object = std::make_shared<fcl::CollisionObjectd>(*it->second.collision_objects_[i]);
+      moved_object->setTransform(transform2fcl(obj->global_shape_poses_[i]));
+
+      // compute AABB, order matters
+      it->second.collision_geometry_[i]->collision_geometry_->computeLocalAABB();
+      moved_object->computeAABB();
+      it->second.collision_objects_[i] = std::move(moved_object);
+    }
     it->second.registerTo(manager_.get());
   }
   else
