@@ -45,7 +45,7 @@ target_link_libraries(
   moveit_core::moveit_core
   ${moveit_msgs_TARGETS}
   pluginlib::pluginlib
-  octomap
+  ${OCTOMAP_LIBRARIES}
   geometric_shapes::geometric_shapes
   tf2_ros::tf2_ros
   Boost::headers)
@@ -58,7 +58,7 @@ target_link_libraries(
           moveit_core::moveit_core
           ${moveit_msgs_TARGETS}
           pluginlib::pluginlib
-          octomap
+          ${OCTOMAP_LIBRARIES}
           geometric_shapes::geometric_shapes
           tf2_ros::tf2_ros
           Boost::headers)

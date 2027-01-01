@@ -27,7 +27,7 @@ target_link_libraries(
   ${visualization_msgs_TARGETS}
   tf2_eigen::tf2_eigen
   geometric_shapes::geometric_shapes
-  octomap)
+  ${OCTOMAP_LIBRARIES})
 target_include_directories(
   moveit_collision_detection BEFORE
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
