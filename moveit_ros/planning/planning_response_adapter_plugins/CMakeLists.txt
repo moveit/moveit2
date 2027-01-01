@@ -21,7 +21,8 @@ if(BUILD_TESTING)
   target_compile_definitions(
     test_validate_solution
     PRIVATE
-      VALIDATE_SOLUTION_LIBRARY="$<TARGET_FILE:moveit_default_planning_response_adapter_plugins>")
+      VALIDATE_SOLUTION_LIBRARY="$<TARGET_FILE:moveit_default_planning_response_adapter_plugins>"
+  )
   add_dependencies(test_validate_solution
                    moveit_default_planning_response_adapter_plugins)
 endif()

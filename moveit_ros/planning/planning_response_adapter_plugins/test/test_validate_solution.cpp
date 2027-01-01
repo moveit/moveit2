@@ -97,18 +97,18 @@ protected:
         "default_planning_response_adapters::ValidateSolution");
     node_ = std::make_shared<rclcpp::Node>("adapter", "/moveit_validate_solution_test");
     listener_ = std::make_shared<rclcpp::Node>("listener", "/moveit_validate_solution_test");
-    subscriber_ = listener_->create_subscription<MarkerArray>(
-        "display_contacts", rclcpp::SystemDefaultsQoS(),
-        [this](const MarkerArray::SharedPtr msg) { received_.push_back(*msg); });
+    subscriber_ = listener_->create_subscription<MarkerArray>("display_contacts", rclcpp::SystemDefaultsQoS(),
+                                                              [this](const MarkerArray::SharedPtr msg) {
+                                                                received_.push_back(*msg);
+                                                              });
     adapter_->initialize(node_, "");
     executor_ = std::make_unique<rclcpp::executors::SingleThreadedExecutor>();
     executor_->add_node(node_);
     executor_->add_node(listener_);
     ASSERT_TRUE(waitFor(
-        [this] {
-          return subscriber_->get_publisher_count() == 1 && node_->count_subscribers("display_contacts") == 1;
-        },
-        5s)) << "Contact publisher/subscriber did not discover each other";
+        [this] { return subscriber_->get_publisher_count() == 1 && node_->count_subscribers("display_contacts") == 1; },
+        5s))
+        << "Contact publisher/subscriber did not discover each other";
   }
 
   void addSphere(const std::string& object_id, double y)
