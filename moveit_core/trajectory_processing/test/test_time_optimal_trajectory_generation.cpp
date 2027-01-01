@@ -607,6 +607,21 @@ TEST(time_optimal_trajectory_generation, testPluginAPI)
   ASSERT_EQ(first_trajectory_msg_end, third_trajectory_msg_end);
 }
 
+TEST(time_optimal_trajectory_generation, FixedWaypointCountPropagatesMissingAccelerationLimits)
+{
+  // The test URDF has no acceleration limits.
+  auto model = moveit::core::loadTestingRobotModel("panda");
+  ASSERT_TRUE(model);
+  robot_trajectory::RobotTrajectory trajectory(model, "panda_arm");
+  moveit::core::RobotState state(model);
+  state.setToDefaultValues();
+  trajectory.addSuffixWayPoint(state, 0.0);
+  state.setVariablePosition("panda_joint1", 0.5);
+  trajectory.addSuffixWayPoint(state, 0.0);
+
+  EXPECT_FALSE(trajectory_processing::totgComputeTimeStamps(10, trajectory));
+}
+
 TEST(time_optimal_trajectory_generation, testFixedNumWaypoints)
 {
   // Test the version of computeTimeStamps() that gives a fixed num waypoints
