@@ -539,7 +539,7 @@ class MoveItConfigsBuilder(ParameterBuilder):
                                        only the ones from ParameterBuilder
         :return: Dictionary with all parameters loaded.
         """
-        parameters = self._parameters
+        parameters = self._parameters.copy()
         if include_moveit_configs:
             parameters.update(self.to_moveit_configs().to_dict())
         return parameters
