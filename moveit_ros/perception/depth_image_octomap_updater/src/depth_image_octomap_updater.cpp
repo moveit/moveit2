@@ -391,6 +391,31 @@ void DepthImageOctomapUpdater::depthImageCallback(const sensor_msgs::msg::Image:
   const int w = depth_msg->width;
   const int h = depth_msg->height;
 
+  // Guard against malformed depth images before any raw access to depth_msg->data below:
+  // operator[] on empty data is undefined behavior, and a buffer shorter than
+  // width*height*bytes_per_pixel is an out-of-bounds read. Unsupported encodings are rejected
+  // further down; here we size-check the two supported ones (TYPE_16UC1 = 2, TYPE_32FC1 = 4 bytes).
+  {
+    uint64_t bytes_per_pixel = 0;
+    if (depth_msg->encoding == sensor_msgs::image_encodings::TYPE_16UC1)
+      bytes_per_pixel = sizeof(uint16_t);
+    else if (depth_msg->encoding == sensor_msgs::image_encodings::TYPE_32FC1)
+      bytes_per_pixel = sizeof(float);
+    if (bytes_per_pixel != 0 &&
+        (w <= 0 || h <= 0 ||
+         static_cast<uint64_t>(depth_msg->data.size()) <
+             static_cast<uint64_t>(w) * static_cast<uint64_t>(h) * bytes_per_pixel))
+    {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+      RCLCPP_ERROR_THROTTLE(logger_, *node_->get_clock(), 1000,
+                            "Depth image layout is invalid (%zu bytes for %dx%d); ignoring input.",
+                            depth_msg->data.size(), w, h);
+#pragma GCC diagnostic pop
+      return;
+    }
+  }
+
   // call the mesh filter
   mesh_filter::StereoCameraModel::Parameters& params = mesh_filter_->parameters();
   params.setCameraParameters(info_msg->k[0], info_msg->k[4], info_msg->k[2], info_msg->k[5]);
