@@ -176,11 +176,12 @@ jobs:
       - name: Generate codecov report
         uses: rhaschke/lcov-action@main
         if: always() && matrix.env.CCOV && steps.ici.outputs.target_test_results == '0'
-        continue-on-error: true  # ignore non-suppressable errors of lcov
         with:
           docker: ${{ env.DOCKER_IMAGE }}
           workdir: ${{ env.BASEDIR }}/target_ws
-          lcov_capture_args: --ignore-errors=gcov,gcov,mismatch,mismatch,negative,negative,inconsistent,inconsistent
+          lcov_capture_args: --ignore-errors=gcov,gcov,mismatch,mismatch,negative,negative
+          # lcov 2.x checks consistency on every read, so this must reach extract/remove/list too
+          lcov_args: --ignore-errors=inconsistent,inconsistent
           ignore: '"*/target_ws/build/*" "*/target_ws/install/*" "*/test/*"'
       - name: Upload codecov report
         uses: codecov/codecov-action@v7
