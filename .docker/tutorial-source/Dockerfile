@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/root/.ccache \
         rm -rf /var/lib/apt/lists/* && \
         # Build the workspace
         colcon build \
-        --cmake-args "-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --no-warn-unused-cli" \
+        --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --no-warn-unused-cli \
         --ament-cmake-args -DCMAKE_BUILD_TYPE=Release \
         --event-handlers desktop_notification- status- && \
         ccache -s

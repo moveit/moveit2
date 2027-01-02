@@ -186,6 +186,8 @@ PlanningSceneDisplay::PlanningSceneDisplay(bool listen_to_planning_scene, bool s
 // ******************************************************************************************
 PlanningSceneDisplay::~PlanningSceneDisplay()
 {
+  if (planning_scene_monitor_)
+    planning_scene_monitor_->clearUpdateCallbacks();
   clearJobs();
 
   planning_scene_render_.reset();
@@ -557,6 +559,10 @@ void PlanningSceneDisplay::loadRobotModel()
 {
   // wait for other robot loadRobotModel() calls to complete;
   std::scoped_lock _(robot_model_loading_lock_);
+
+  // Stop scene updates before any clearRobotModel() override invalidates the state they read
+  if (planning_scene_monitor_)
+    planning_scene_monitor_->clearUpdateCallbacks();
 
   // we need to make sure the clearing of the robot model is in the main thread,
   // so that rendering operations do not have data removed from underneath,

@@ -22,7 +22,7 @@ See our extensive [Tutorials and Documentation](https://moveit.picknik.ai/).
 | Branch | Use Case | Breaking changes | Distro scope | Bloomed to buildfarm |
 |--------|----------|------------------|--------------|----------------------|
 | main | Development | Yes | All active distros (distro-portable) | Only rolling |
-| humble / jazzy / kilted | Stable release branches | No (only backport bug fixes) | Exactly one distro | Exactly one distro |
+| humble / jazzy | Stable release branches | No (only backport bug fixes) | Exactly one distro | Exactly one distro |
 
 ## Install
 

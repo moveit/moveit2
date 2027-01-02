@@ -13,12 +13,19 @@ If a change crosses a distro boundary, follow the pattern for that case. Add a `
 
 ## Topic 1: Per-distro branches
 
-Each distro that has not reached end of life has a long-lived branch on `moveit/moveit2`. The branches today are `humble`, `jazzy`, and `kilted`. Each branch serves apt users of its distro. Choose the source by what the user needs:
+Each distro that has not reached end of life has a long-lived branch on `moveit/moveit2`. The branches today are `humble` and `jazzy`. Each branch serves apt users of its distro. Choose the source by what the user needs:
 
 - **Ease of install and API and ABI stability**: Install the apt packages for the distro. The packages come from the distro branch. Use this for production systems and for code that must not change when the API or ABI changes.
 - **The newest features, which may break the API or ABI**: Use a `main` checkout. `main` can contain API or ABI changes that the apt packages of a distro will not have.
 
 **When to cut a branch**: Cut the branch for a non-Rolling distro from `main` just before a breaking API or ABI change merges into `main`. Releases for that distro then come from the branch. `main` receives the breaking change and moves on. A distro branch receives only bug-fix backports from `main` and must not change the API or ABI of that distro.
+
+### `moveit_*` source checkouts in `moveit2.repos`
+
+`moveit_msgs` and `moveit_resources` are developed together with MoveIt. A change on `main` can need a message or a test config that is not yet released for every distro. `main` and the distro branches handle this differently:
+
+- **`main`**: `moveit2.repos` builds `moveit_msgs` and `moveit_resources` from their `ros2` branches for every distro in the CI matrix. This is intended, because `main` is the source of the newest features (see above). On Jazzy and Humble the `ros2` branches are newer than the released packages. For example, as of 2026-12, `moveit_ros_move_group` on `main` requires `moveit_msgs` 2.7.0 or later, and Jazzy has 2.6.0. On those distros, users build `main` from source and also import `moveit2.repos`. Do not remove these entries so that `main` builds against the apt packages of an older distro.
+- **Distro branches**: `moveit2.repos` has no `moveit_*` entries, so CI builds against the same apt packages as the buildfarm and apt users. A backport that needs an unreleased message or test config then fails CI on the distro branch, and not later on the buildfarm ([#4115](https://github.com/moveit/moveit2/issues/4115), [#4117](https://github.com/moveit/moveit2/pull/4117)). If a distro branch needs an overlay anyway, follow §3.1: pin a release tag and add a removal comment.
 
 ### Forking a distro branch
 
@@ -27,7 +34,8 @@ When you cut a distro branch under the rule above, fork it from `main`. Make the
 1. **`ci.yaml`**: Keep only the matrix entries for `<distro>`. Change `push` to `branches: [<distro>]`.
 2. **`docker.yaml`**: Keep only the `release`, `ci`, and `source` jobs. Set each `ROS_DISTRO` list to `[<distro>]`. Change `push` to `branches: [<distro>]`.
 3. **Delete** `prerelease.yaml`, `sonar.yaml`, and `docker.build.yaml`.
-4. **Run `docker.yaml` once** with `workflow_dispatch`, or push any commit to the branch. This builds the first `moveit/moveit2:<distro>-ci` image. Later CI runs on the branch then have an image to pull.
+4. **`moveit2.repos`**: Remove the `moveit_msgs` and `moveit_resources` entries (see "`moveit_*` source checkouts in `moveit2.repos`" above).
+5. **Run `docker.yaml` once** with `workflow_dispatch`, or push any commit to the branch. This builds the first `moveit/moveit2:<distro>-ci` image. Later CI runs on the branch then have an image to pull.
 
 ---
 
@@ -263,6 +271,8 @@ The `sed` command keeps the text before the first hyphen. For `IMAGE: rolling-ci
 2. **Pin each entry to a commit SHA or a release tag.** Do not pin a branch. A branch changes between CI runs.
 3. **Add a removal comment to each entry.** For example: "Remove when the `ros-rolling-<pkg>` deb appears for Resolute."
 4. **Remove entries as soon as possible.** Source builds are slow, and CI repeats them on every run.
+
+These rules do not apply to the `moveit_msgs` and `moveit_resources` entries in `moveit2.repos` on `main`. Those entries build the development branches on purpose (Topic 1, "`moveit_*` source checkouts in `moveit2.repos`").
 
 **Example** (from the current `moveit2_rolling.repos`, shortened):
 

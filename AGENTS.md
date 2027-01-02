@@ -20,7 +20,7 @@ MoveIt 2, the ROS 2 motion planning framework. It is a multi-package colcon repo
 The repo is meant to be checked out under `src/` of a ROS 2 colcon workspace (for example `ws/src/moveit2`). Run commands from the workspace root after sourcing `/opt/ros/$ROS_DISTRO/setup.bash`.
 
 ```bash
-# Source dependencies not in apt (moveit_msgs, moveit_resources). On Rolling, also import moveit2_rolling.repos.
+# Source dependencies that main needs newer than apt (moveit_msgs, moveit_resources). On Rolling, also import moveit2_rolling.repos.
 vcs import src < src/moveit2/moveit2.repos
 rosdep install -r --from-paths src --ignore-src --rosdistro $ROS_DISTRO -y
 
@@ -87,7 +87,7 @@ Put tests in the sub-library's `test/` (or `tests/`) directory, and register the
 ## Branches, PRs, and git
 
 - **Target `main`.** `main` must build and pass CI on every distro in the CI matrix (currently Rolling, Lyrical, Jazzy, and Humble). Mergify comments on PRs that target other branches.
-- **Backports** to the stable `humble`, `jazzy`, and `kilted` branches happen through the `backport-humble`, `backport-jazzy`, and `backport-kilted` labels, which Mergify acts on after merge. Those branches take only bug fixes that keep the API and ABI. Do not open backport PRs by hand unless Mergify's backport has conflicts.
+- **Backports** to the stable `humble` and `jazzy` branches happen through the `backport-humble` and `backport-jazzy` labels, which Mergify acts on after merge. Those branches take only bug fixes that keep the API and ABI. Do not open backport PRs by hand unless Mergify's backport has conflicts.
 - **PRs are squash-merged**, so the PR title becomes the commit subject on `main`. Write it as a short imperative sentence ("Fix ...", "Add ...").
 - **Fill in `.github/PULL_REQUEST_TEMPLATE.md`**: describe the change and link the issue, add a `MIGRATION.md` entry for API changes, add tests, and include a screenshot for GUI changes. If the change needs a tutorial update, note that it belongs in moveit2_tutorials.
 - **Do not edit `CHANGELOG.rst` files.** They are regenerated in release commits.
