@@ -98,7 +98,7 @@ protected:
     node_ = std::make_shared<rclcpp::Node>("adapter", "/moveit_validate_solution_test");
     listener_ = std::make_shared<rclcpp::Node>("listener", "/moveit_validate_solution_test");
     subscriber_ = listener_->create_subscription<MarkerArray>("display_contacts", rclcpp::SystemDefaultsQoS(),
-                                                              [this](const MarkerArray::SharedPtr msg) {
+                                                              [this](const MarkerArray::ConstSharedPtr& msg) {
                                                                 received_.push_back(*msg);
                                                               });
     adapter_->initialize(node_, "");
@@ -261,7 +261,7 @@ TEST_F(ValidateSolutionTest, DisabledContactPublisherStillRejectsCollision)
   auto node = std::make_shared<rclcpp::Node>("adapter_disabled", "/moveit_validate_solution_disabled_test", options);
   subscriber_ = listener_->create_subscription<MarkerArray>(
       std::string(node->get_namespace()) + "/display_contacts", rclcpp::SystemDefaultsQoS(),
-      [this](const MarkerArray::SharedPtr msg) { received_.push_back(*msg); });
+      [this](const MarkerArray::ConstSharedPtr& msg) { received_.push_back(*msg); });
   ASSERT_TRUE(waitFor([&node] { return node->count_subscribers("display_contacts") == 1; }, 5s))
       << "Disabled adapter's contact subscriber did not discover the target topic";
   auto adapter = loader_->createInstance<planning_interface::PlanningResponseAdapter>(
