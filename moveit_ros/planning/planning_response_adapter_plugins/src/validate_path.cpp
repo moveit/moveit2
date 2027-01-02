@@ -44,6 +44,9 @@
 
 #include <moveit_ros_planning/default_response_adapter_parameters.hpp>
 
+#include <cstdint>
+#include <map>
+
 namespace default_planning_response_adapters
 {
 /**
@@ -118,6 +121,9 @@ public:
                                          << ". Explanations follow in command line. Contacts are published on "
                                          << contacts_publisher_->get_topic_name());
 
+        // Keep contact marker IDs unique within each namespace of the published array.
+        std::map<std::string, std::int32_t> next_marker_id;
+
         // call validity checks in verbose mode for the problematic states
         for (std::size_t it : indices)
         {
@@ -138,6 +144,10 @@ public:
             visualization_msgs::msg::MarkerArray arr_i;
             collision_detection::getCollisionMarkersFromContacts(arr_i, planning_scene->getPlanningFrame(),
                                                                  c_res.contacts);
+            for (auto& marker : arr_i.markers)
+            {
+              marker.id = next_marker_id[marker.ns]++;
+            }
             arr.markers.insert(arr.markers.end(), arr_i.markers.begin(), arr_i.markers.end());
           }
         }
